@@ -1,6 +1,6 @@
 import "server-only";
 import type { z } from "zod";
-import { fetchRetry } from "./retry";
+import { fetchRetry, wait } from "./retry";
 
 export class WorkflowError extends Error {
   constructor(
@@ -23,6 +23,8 @@ type Sampling = { temperature: number; top_p: number; max_tokens: number; respon
 const WRITING: Sampling = { temperature: 1.0, top_p: 0.95, max_tokens: 16_000, response_format: { type: "json_object" } };
 /** The model sends something every second or two. Silence this long means the connection is dead. */
 const SILENCE_MS = 60_000;
+/** The free limit counts requests per minute, and preparing a long video uses many at once. A short wait usually clears it. */
+const busyWait = () => Number(process.env.NVIDIA_BUSY_WAIT_MS || 20_000);
 
 /** A reply that is cut off part way cannot be resumed, so ask again from the start. */
 export async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling: Sampling = WRITING) {
@@ -39,6 +41,13 @@ export async function complete(model: string, messages: Message[], thinking: boo
       return await readStream(body, alive);
     } catch (e) {
       signal.throwIfAborted();
+      if (e instanceof WorkflowError && e.code === "busy" && n < 3) {
+        clearTimeout(timer);
+        console.warn(`[nvidia] request limit reached, attempt ${n} of 3`);
+        // Spread out, so that requests refused together do not all come back together.
+        await wait(busyWait() * (1 + Math.random() / 2), signal);
+        continue;
+      }
       // A dropped or silent connection is a TypeError. Anything else is an answer, not a network fault.
       if (!(e instanceof TypeError) || n === 3) throw e;
       console.warn(`[network] ${model}: reply cut off, attempt ${n} of 3`);

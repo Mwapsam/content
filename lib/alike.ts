@@ -13,6 +13,7 @@ export function alike(a: string, b: string, share = 0.5): boolean {
  * Names with a version number are left alone: models know old versions, and "correct" new ones back to them.
  */
 export function betterName(name: string, likely: string, basis: string, transcript: string): boolean {
+  if (!sameScript({ wrong: name, right: likely })) return false;
   if (basis === "transcript") return transcript.toLowerCase().includes(likely.toLowerCase());
   if (/\d/.test(name + likely)) return false;
   const words = new Set(likely.toLowerCase().split(/\s+/));
@@ -26,3 +27,10 @@ export const keepsFigures = (f: { wrong: string; right: string }) => figures(f.w
 const latin = (s: string) => /\p{Script=Latin}/u.test(s);
 /** "وايمو" to "Waymo" is a translation, not something the captions misheard. */
 export const sameScript = (f: { wrong: string; right: string }) => latin(f.wrong) === latin(f.right);
+
+const FACT = /\bco[-\s]?(?=f?ounded|founder)|\b(?:not|never|no)\b|n['’]t\b/gi;
+/** Repairs what was misheard and nothing else: no number, no "co-" or "not" added or dropped, no words put in, no translation. */
+export function onlyHearing(f: { wrong: string; right: string }): boolean {
+  const count = (s: string) => s.trim().split(/\s+/).length;
+  return keepsFigures(f) && sameScript(f) && (f.wrong.match(FACT) ?? []).length === (f.right.match(FACT) ?? []).length && Math.abs(count(f.wrong) - count(f.right)) <= 1;
+}

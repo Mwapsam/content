@@ -15,6 +15,12 @@ import { describeVideo, getMaterial, type Material } from "./youtube";
 
 type Emit = (event: Event) => void;
 
+/**
+ * When NVIDIA is slow or busy, second looks stop here, so that the first look still reaches the page before the request ends at 285 seconds.
+ * Flags that nobody reviewed stay, but a wrong "it" may go unnoticed. That is better than no check at all.
+ */
+const EXTRAS_MS = 190_000;
+
 /** Sections per check request. */
 const GROUP = 2;
 
@@ -50,6 +56,7 @@ const configuredModels = () =>
 
 async function checkClaims(
   model: string, draft: Pick<Draft, "intro" | "sections">, input: Pick<Input, "language" | "view">, material: Material, signal: AbortSignal, only?: number[],
+  late = AbortSignal.timeout(EXTRAS_MS),
 ): Promise<RawClaim[]> {
   const checker = process.env.NVIDIA_CHECK_MODEL || model;
   // Thinking mode is off: it can spend minutes on two sections. The prompt asks for a reason with each claim instead.
@@ -58,13 +65,15 @@ async function checkClaims(
   const groups = Array.from({ length: Math.ceil(numbers.length / GROUP) }, (_, g) => numbers.slice(g * GROUP, (g + 1) * GROUP));
   const stop = new AbortController();
   const either = AbortSignal.any([signal, stop.signal]);
+  const extra = AbortSignal.any([either, late]);
 
   const find = indexTranscript(material.transcript, material.prep);
 
   const ask = async (sentences: Sentence[], missed?: Map<string, string[]>) => {
+    const within = missed ? extra : either;
     for (let n = 1; ; n++) {
       try {
-        const { claims } = await completeJson(checker, checkPrompt(draft, input, material, sentences, missed), CheckSchema, { thinking: false, signal: either, temperature: 0.2 });
+        const { claims } = await completeJson(checker, checkPrompt(draft, input, material, sentences, missed), CheckSchema, { thinking: false, signal: within, temperature: 0.2 });
         return new Map(sentences.map((s) => [s.id, claims.filter((c) => c.at.replace(/[[\]\s]/g, "") === s.id).map(
           ({ at: _, kind, changed, ...c }): RawClaim => ({
             ...c, section: s.section, opinion: kind === "none" || suggestion(c.claim),
@@ -73,11 +82,11 @@ async function checkClaims(
             problem: c.problem || changed.join("; "),
           }))]));
       } catch (e) {
-        either.throwIfAborted();
+        within.throwIfAborted();
         const lasting = e instanceof WorkflowError && e.code !== "busy" && e.code !== "upstream";
         if (lasting || n === 3) throw e;
         console.warn(`[check] ${sentences[0].id} to ${sentences.at(-1)!.id}: attempt ${n} of 3 failed: ${String(e).slice(0, 200)}`);
-        await wait(n * 10_000, either);
+        await wait(n * 10_000, within);
       }
     }
   };
@@ -120,7 +129,7 @@ async function checkClaims(
         return c.opinion || !c.supported || c.problem || seconds === null ? [] : [{ c, post, passage: passageAt(material.transcript, material.prep, seconds) }];
       });
     });
-    const options = { thinking: false, signal: either, temperature: 0.2, max_tokens: 6000 };
+    const options = { thinking: false, signal: extra, temperature: 0.2, max_tokens: 6000 };
     const meaning = near.length ? (async () => {
       const { lines } = await completeJson(checker, alonePrompt(near.map(({ c, passage }) => ({ quote: c.quote, passage })), material), AloneSchema, options);
       const items = near.flatMap((x, i) => { const alone = lines.find((l) => l.n === i + 1)?.alone; return alone ? [{ ...x, alone }] : []; });
@@ -135,7 +144,7 @@ async function checkClaims(
     const flagged = [...found.values()].flat().filter((c) => !c.opinion && (!c.supported || c.problem || cutShort.has(c)));
     if (flagged.length) {
       // Without a second look, every flag stays.
-      const { verdicts } = await completeJson(checker, reviewPrompt(flagged.map((c) => ({ ...c, ...cutShort.get(c) })), input, material), ReviewSchema, { thinking: false, signal: either, temperature: 0.2, max_tokens: 6000 }).catch((e) => {
+      const { verdicts } = await completeJson(checker, reviewPrompt(flagged.map((c) => ({ ...c, ...cutShort.get(c) })), input, material), ReviewSchema, { thinking: false, signal: extra, temperature: 0.2, max_tokens: 6000 }).catch((e) => {
         either.throwIfAborted();
         console.warn(`[check] review: ${String(e).slice(0, 200)}`);
         return { verdicts: [] };
@@ -170,7 +179,7 @@ async function checkClaims(
     const known = `${material.source.title} ${material.source.channel}`;
     const names = [...new Set(claims.flatMap((c) => c.names ?? []))].filter((n) => n.length > 1 && !known.includes(n));
     if (!names.length) return claims;
-    const { doubts } = await completeJson(checker, namesPrompt(names, input, material), DoubtsSchema, { thinking: false, signal: either, temperature: 0.2 }).catch((e) => {
+    const { doubts } = await completeJson(checker, namesPrompt(names, input, material), DoubtsSchema, { thinking: false, signal: extra, temperature: 0.2 }).catch((e) => {
       either.throwIfAborted();
       // The page still lists every name to check, so the rest of the check is worth keeping.
       console.warn(`[check] names: ${String(e).slice(0, 200)}`);
@@ -207,6 +216,7 @@ async function withPrep(material: Material, url: string, model: string, emit: Em
 }
 
 export async function runCheck(input: CheckInput, emit: Emit, signal: AbortSignal) {
+  const late = AbortSignal.timeout(EXTRAS_MS);
   // Posts saved before transcripts were kept have none, so ask YouTube again.
   let material: Material = input.transcript ? { transcript: input.transcript, source: input.source } : await getMaterial(input, signal);
   if (!input.transcript) emit({ type: "material", transcript: material.transcript });
@@ -214,7 +224,7 @@ export async function runCheck(input: CheckInput, emit: Emit, signal: AbortSigna
   const models = configuredModels();
   const model = models.includes(input.model) ? input.model : models[0];
   material = input.prep ? { ...material, prep: input.prep } : await withPrep(material, input.videoUrl, process.env.NVIDIA_CHECK_MODEL || model, emit, signal);
-  const claims = await checkClaims(model, input.draft, input, material, signal, input.only);
+  const claims = await checkClaims(model, input.draft, input, material, signal, input.only, late);
   emit({ type: "checked", claims: verifyClaims(claims, material.transcript, material.prep) });
 }
 

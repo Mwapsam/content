@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { bestTrack, spokenLanguage } from "../lib/youtube.ts";
-import { betterName, keepsFigures, sameScript } from "../lib/alike.ts";
+import { betterName, keepsFigures, onlyHearing, sameScript } from "../lib/alike.ts";
 import { toFigures } from "../lib/numbers.ts";
 import { hasRole, nameRoles, peopleIn, realName } from "../lib/roles.ts";
 import { addedLimits, creditsSource, healthAdvice, reports, suggestion, whichOne } from "../lib/sentences.ts";
@@ -99,6 +99,15 @@ test("a translation is not a correction, and a condition is not a report", () =>
   assert.deepEqual([["وايمو", "Waymo"], ["Whimo", "Waymo"]].map(([wrong, right]) => sameScript({ wrong, right })), [false, true]);
   assert.equal(reports("If it says go see a doctor, do not talk it out of it."), false);
   assert.equal(reports("She said that if it rains, they stay."), true);
+});
+test("a correction repairs the hearing, never the facts", () => {
+  const ok = (wrong, right) => onlyHearing({ wrong, right });
+  assert.deepEqual([ok("audacity", "Udacity"), ok("the firehouse", "the firehose"), ok("Whimo", "Waymo"), ok("co-ounded Kittyhawk", "co-founded Kitty Hawk")], [true, true, true, true]);
+  assert.deepEqual([ok("co-founded Udacity", "founded Udacity"), ok("I can complain", "I can't complain"), ok("one regret. I wish", "one regret. I'm too old. I wish")], [false, false, false]);
+  assert.equal(healthAdvice("People shouldn't be patient with ideas", "should be patient when it comes to a vision"), false);
+  assert.equal(healthAdvice("Do not let a simulated patient talk the chatbot into backing down"), true);
+  assert.equal(betterName("加州大学教职员工协会", "California Faculty Association", "transcript", "the California Faculty Association called"), false);
+  assert.deepEqual([suggestion("如果你正在选择方向，最后给自己设定一条规则。"), suggestion("如果你愿意，他说可以先开始。")], [true, false]);
 });
 test("health advice is always read by a person", () => {
   assert.equal(one({ claim: "Don't talk the chatbot out of it", quote: "If the first answer says go see a doctor" }).health, true);

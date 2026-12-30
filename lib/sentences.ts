@@ -57,7 +57,7 @@ export function hidesFailure(after: string, post: string): boolean {
   return FAILED.test(after.match(/^[^.!?。！？]*[.!?。！？]?/)![0]) && !NEGATIVE.test(post);
 }
 
-const HEALTH = /\b(?:doctors?|physicians?|hospitals?|emergenc(?:y|ies)|medical|medicines?|medications?|symptoms?|diagnos\w+|treatments?|patients?|dos(?:e|es|age)|surgery|therap(?:y|ist)|health advice)\b|医生|就医|医院|急诊|急救|药|症状|诊断|治疗|患者|病人/i;
+const HEALTH = /\b(?:doctors?|physicians?|hospitals?|emergenc(?:y|ies)|medical|medicines?|medications?|symptoms?|diagnos\w+|treatments?|patients|(?<=\b(?:an?|the|that|this|simulated|sick|his|her|their|your) )patient(?! (?:with|person|approach|when|about))|dos(?:e|es|age)|surgery|therap(?:y|ist)|health advice)\b|医生|就医|医院|急诊|急救|药|症状|诊断|治疗|患者|病人/i;
 const ADVICE = /\b(?:should|must|need to|ought to|don['’]t|do not|never|always|avoid|make sure|let|lesson|advice|advises?|recommends?|suggests?|tip|trust|listen to|rely|follow|stop|go (?:see|to)|see a|call|ask)\b|应该|必须|不要|别|务必|建议|一定要|请/i;
 /** Wrong health advice can hurt someone, so a person always reads it, whatever the checker says. */
 export const healthAdvice = (claim: string, quote = "") => HEALTH.test(`${claim} ${quote}`) && ADVICE.test(claim);
@@ -79,7 +79,7 @@ export function whichOne(claim: string, heard: string): string | undefined {
 }
 
 /** "If you ..., consider ..." is the writer talking to the reader. It cannot be true or false. */
-export const suggestion = (claim: string) => /^\W*suggest(?:ed|ion)\b[^:]{0,20}:/i.test(claim) || !reports(claim) && /^\W*(?:if (?:you|your|a founder|the reader)\b.*,|(?:consider|you could|you might|one option is)\b)/i.test(claim);
+export const suggestion = (claim: string) => (/^\W*(?:如果你|如果团队|建议你|你可以|可以考虑|可以先)/.test(claim) && !/说|表示|认为|提到|指出|承认/.test(claim)) || /^\W*suggest(?:ed|ion)\b[^:]{0,20}:/i.test(claim) || !reports(claim) && /^\W*(?:if (?:you|your|a founder|the reader)\b.*,|(?:consider|you could|you might|one option is)\b)/i.test(claim);
 
 const SAYS = "(?:says?|said|admits?|admitted|posted|calls?|called|suggest(?:s|ed)|claim(?:s|ed)|reports?|reported|found|according)";
 /** Names somebody other than the presenter as the source: "Musk said", "one account said", "someone at Anthropic suggested". */

@@ -1,4 +1,4 @@
-import { alike, keepsFigures } from "./alike";
+import { alike, onlyHearing } from "./alike";
 import { toFigures } from "./numbers";
 import { realName, ROLE } from "./roles";
 import { addedLimits, creditsSource, healthAdvice, reports } from "./sentences";
@@ -162,7 +162,7 @@ export function labelledPieces(transcript: string, prep?: Prep): Piece[] {
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Applies the corrections that are certain, to whole words only. */
 export function correct(text: string, prep?: Prep): string {
-  return (prep?.fixes ?? []).filter((f) => f.sure && keepsFigures(f)).sort((a, b) => b.wrong.length - a.wrong.length)
+  return (prep?.fixes ?? []).filter((f) => f.sure && onlyHearing(f)).sort((a, b) => b.wrong.length - a.wrong.length)
     .reduce((s, f) => s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(f.wrong)}(s?)(?![\\p{L}\\p{N}])`, "gu"), (_, s) => f.right + s), text);
 }
 
@@ -320,7 +320,7 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
     const passedOn = hit.reported && !(hit.by && claim.includes(hit.by) && !prep?.guest.includes(hit.by));
     // The same video can call somebody both a founder and a co-founder.
     const joint = [...claim.matchAll(/(?<!co[-\s]?)\b(?:founded|founder of) ((?:\p{Lu}\w*\s?)+)/gu)].map((m) => `co-founded ${m[1].trim()}`).find((w) => letters.includes(norm(w)));
-    const unsure = (prep?.fixes ?? []).filter((f) => !f.sure && keepsFigures(f) && alike(f.wrong, f.right) && /\p{Lu}/u.test(f.right) && [f.right, f.wrong].some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(w)}(?![\\p{L}\\p{N}])`, "u").test(claim))).map((f) => `${f.wrong} → ${f.right}?`);
+    const unsure = (prep?.fixes ?? []).filter((f) => !f.sure && onlyHearing(f) && alike(f.wrong, f.right) && /\p{Lu}/u.test(f.right) && [f.right, f.wrong].some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(w)}(?![\\p{L}\\p{N}])`, "u").test(claim))).map((f) => `${f.wrong} → ${f.right}?`);
     doubt = [doubt, joint && `“${joint}” (${stampOf(find(joint).seconds ?? 0)})`, ...unsure].filter(Boolean).join(" ");
     const listed = [
       ...names.map((n) => n.trim()).filter((n) => n && claim.includes(n)).map((text) => ({ text, written: letters.includes(norm(text)) })),
