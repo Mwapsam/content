@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { post } from "@/lib/client";
+import { post, transcribeFile } from "@/lib/client";
 import type { Form } from "@/lib/storage";
 import type { T } from "@/lib/text";
-import type { Gap } from "@/lib/types";
+import type { Event, Gap } from "@/lib/types";
 import { clock, Elapsed } from "./ui";
 
 type Props = { t: T; form: Form; onChange: Dispatch<SetStateAction<Form>>; onBusy: (busy: boolean) => void };
@@ -13,15 +13,16 @@ type State =
   | { is: "failed"; message: string }
   | { is: "done"; seconds: number; gaps: Gap[] };
 
-/** Fills the transcript box from a podcast's MP3 link. */
+/** Fills the transcript box from an MP3: a podcast link, or a file on this computer. */
 export function PodcastAudio({ t, form, onChange, onBusy }: Props) {
   const [state, setState] = useState<State>({ is: "idle" });
   const abort = useRef<AbortController | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function run() {
+  async function run(file?: File) {
     const url = form.audioUrl.trim();
-    if (!/^https:\/\/\S+$/i.test(url)) {
+    if (!file && !/^https:\/\/\S+$/i.test(url)) {
       setState({ is: "failed", message: t.a_badlink });
       return document.getElementById("audioUrl")?.focus();
     }
@@ -32,15 +33,17 @@ export function PodcastAudio({ t, form, onChange, onBusy }: Props) {
     let length = 0;
     let done: State | null = null;
     onBusy(true);
-    setState({ is: "running", stage: "downloading", since });
-    const failed = await post("/api/transcribe", { url }, control.signal, (ev) => {
+    setState({ is: "running", stage: file ? "transcribing" : "downloading", since });
+    const handle = (ev: Event) => {
       if (ev.type === "audio") setState({ is: "running", stage: ev.stage, percent: ev.percent, since });
       if (ev.type === "failed") [code, length] = [ev.code, ev.seconds ?? 0];
       if (ev.type === "transcript") {
         done = { is: "done", seconds: ev.seconds, gaps: ev.gaps };
-        onChange((f) => ({ ...f, transcript: ev.transcript, origin: "audio", heardUrl: url }));
+        // An uploaded file cannot be played again later, so its times open the video it was taken from.
+        onChange((f) => ({ ...f, transcript: ev.transcript, ...(file ? { origin: "video", heardUrl: "" } : { origin: "audio", heardUrl: url }) }));
       }
-    });
+    };
+    const failed = await (file ? transcribeFile(file, control.signal, handle) : post("/api/transcribe", { url }, control.signal, handle));
     onBusy(false);
     code = failed ?? code;
     if (control.signal.aborted) return setState({ is: "idle" });
@@ -62,7 +65,15 @@ export function PodcastAudio({ t, form, onChange, onBusy }: Props) {
         />
         {state.is === "running"
           ? <button type="button" className="button plain" onClick={() => abort.current?.abort()}>{t.stop}</button>
-          : <button type="button" className="button plain" onClick={run}>{form.transcript.trim() ? t.transcribeReplace : t.transcribe}</button>}
+          : <button type="button" className="button plain" onClick={() => run()}>{form.transcript.trim() ? t.transcribeReplace : t.transcribe}</button>}
+      </div>
+      <div className="upload">
+        <button type="button" className="button plain" disabled={state.is === "running"} aria-describedby="audioFile-hint" onClick={() => picker.current?.click()}>{t.upload}</button>
+        <input
+          ref={picker} id="audioFile" type="file" accept=".mp3,audio/mpeg" hidden
+          onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) run(file); }}
+        />
+        <p id="audioFile-hint" className="hint">{t.uploadHint}</p>
       </div>
       <div id="audioUrl-status" role="status">
         {state.is === "running" && <p>{state.stage === "downloading" ? t.audioDownloading : `${t.audioTranscribing} ${state.percent ?? 0}%`} <Elapsed since={state.since} /></p>}

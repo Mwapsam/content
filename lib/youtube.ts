@@ -5,11 +5,11 @@ import {
   YoutubeTranscriptNotAvailableError,
   YoutubeTranscriptVideoUnavailableError,
   type FetchParams,
-  type TranscriptSegment,
 } from "youtube-transcript-plus";
 import { WorkflowError } from "./nvidia";
 import { fetchRetry } from "./retry";
-import { decodeEntities } from "./transcript";
+import { formatSegments } from "./transcript";
+export { formatSegments };
 import { TRANSCRIPT_MAX, youtubeId, type Input, type Source } from "./types";
 
 type Track = { languageCode?: string; kind?: string };
@@ -23,20 +23,6 @@ export function bestTrack<T extends Track>(tracks: T[]): T | undefined {
   const auto = tracks.find((t) => t.kind === "asr");
   if (auto) return tracks.find((t) => t.kind !== "asr" && base(t.languageCode) === base(auto.languageCode)) ?? auto;
   return tracks.find((t) => base(t.languageCode) === "en") ?? tracks[0];
-}
-
-/** One "[m:ss] text" line per caption, which is what indexTranscript() reads. */
-export function formatSegments(segments: Pick<TranscriptSegment, "text" | "offset">[]): string {
-  return segments
-    .map(({ text, offset }) => {
-      const s = Math.floor(offset);
-      const h = Math.floor(s / 3600);
-      const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
-      return { stamp: `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`, text: decodeEntities(text).replace(/\s+/g, " ").trim() };
-    })
-    .filter((l) => l.text)
-    .map((l) => `[${l.stamp}] ${l.text}`)
-    .join("\n");
 }
 
 async function fetchCaptions(id: string, signal: AbortSignal): Promise<Material> {

@@ -14,6 +14,20 @@ export const decodeEntities = (s: string) =>
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
 
+/** One "[m:ss] text" line per caption, which is what indexTranscript() reads. */
+export function formatSegments(segments: { text: string; offset: number }[]): string {
+  return segments
+    .map(({ text, offset }) => {
+      const s = Math.floor(offset);
+      const h = Math.floor(s / 3600);
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
+      return { stamp: `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`, text: decodeEntities(text).replace(/\s+/g, " ").trim() };
+    })
+    .filter((l) => l.text)
+    .map((l) => `[${l.stamp}] ${l.text}`)
+    .join("\n");
+}
+
 const norm = (s: string) => decodeEntities(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const toSeconds = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
 
