@@ -29,7 +29,7 @@ export function streamEvents(req: Request, work: (emit: Emit, signal: AbortSigna
         await work(emit, signal);
       } catch (e) {
         console.error("[workflow]", e);
-        emit({ type: "failed", index: 0, code: e instanceof WorkflowError ? e.code : "upstream" });
+        emit({ type: "failed", index: 0, code: e instanceof WorkflowError ? e.code : "upstream", ...(e instanceof WorkflowError && { seconds: e.seconds }) });
       } finally {
         clearInterval(ping);
         emit({ type: "done" });

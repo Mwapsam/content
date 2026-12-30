@@ -92,6 +92,9 @@ export type Result = {
   checked: boolean;
 };
 
+/** A stretch of audio, in seconds, that could not be transcribed properly. */
+export type Gap = { from: number; to: number };
+
 export type Stage = "fetching" | "drafting";
 
 export type Event =
@@ -104,6 +107,8 @@ export type Event =
   /** The draft is ready to read; its claims are still being checked. */
   | { type: "draft"; index: number; result: Result }
   | { type: "result"; index: number; result: Result }
-  | { type: "failed"; index: number; code: string }
+  | { type: "audio"; stage: "downloading" | "transcribing" }
+  | { type: "transcript"; transcript: string; seconds: number; gaps: Gap[] }
+  | { type: "failed"; index: number; code: string; seconds?: number }
   | { type: "ping" }
   | { type: "done" };

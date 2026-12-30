@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { T } from "@/lib/text";
 import type { Form } from "@/lib/storage";
 import { youtubeId, type Language } from "@/lib/types";
+import { PodcastAudio } from "./PodcastAudio";
 import { Thumb } from "./ui";
 
 export type Errors = Partial<Record<keyof Form, string>>;
@@ -11,13 +12,14 @@ type Props = {
   t: T; form: Form; errors: Errors; failure: string | null; canGoBack: boolean;
   saved: React.ReactNode;
   pasting: boolean; onPasting: (open: boolean) => void;
-  onChange: (f: Form) => void; onSubmit: () => void; onBack: () => void;
+  onChange: Dispatch<SetStateAction<Form>>; onSubmit: () => void; onBack: () => void;
 };
 
 export function Composer({ t, form, errors, failure, canGoBack, saved, pasting, onPasting, onChange, onSubmit, onBack }: Props) {
   const ref = useRef<HTMLFormElement>(null);
+  const [listening, setListening] = useState(false);
   const videoId = youtubeId(form.videoUrl);
-  const set = (d: Partial<Form>) => onChange({ ...form, ...d });
+  const set = (d: Partial<Form>) => onChange((f) => ({ ...f, ...d }));
 
   // Coming here from a finished post, the link is what people want to type first.
   useEffect(() => {
@@ -36,8 +38,8 @@ export function Composer({ t, form, errors, failure, canGoBack, saved, pasting, 
     <main className="composer">
       <form
         ref={ref} noValidate
-        onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
-        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSubmit(); } }}
+        onSubmit={(e) => { e.preventDefault(); if (!listening) onSubmit(); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!listening) onSubmit(); } }}
       >
         <h1>{t.title}</h1>
         <p className="lede">{t.intro}</p>
@@ -85,21 +87,30 @@ export function Composer({ t, form, errors, failure, canGoBack, saved, pasting, 
           <details open={pasting} onToggle={(e) => onPasting(e.currentTarget.open)}>
             <summary>{t.paste}<small>{form.transcript.trim() ? t.filled : t.optional}</small></summary>
             <div className="inside">
+              <PodcastAudio t={t} form={form} onChange={onChange} onBusy={setListening} />
               <div className="field">
                 <label htmlFor="transcript">{t.transcript}</label>
                 <p id="transcript-hint" className="hint">{t.transcriptHint}</p>
-                <textarea rows={7} {...props("transcript", true)} />
+                <textarea
+                  rows={7} {...props("transcript", true)} readOnly={listening}
+                  onChange={(e) => set(e.target.value.trim() ? { transcript: e.target.value } : { transcript: "", origin: "video", heardUrl: "" })}
+                  onPaste={(e) => {
+                    // Pasting over everything brings in a different transcript, so its times are the video's again.
+                    const box = e.currentTarget;
+                    if (box.selectionStart === 0 && box.selectionEnd === box.value.length) set({ origin: "video", heardUrl: "" });
+                  }}
+                />
                 {error("transcript")}
               </div>
             </div>
           </details>
         </div>
         {form.transcript.trim() && (
-          <p className="using">{t.transcriptUsed} <button type="button" className="textlink" onClick={() => set({ transcript: "" })}>{t.clear}</button></p>
+          <p className="using">{form.origin === "audio" ? t.audioUsed : t.transcriptUsed} <button type="button" className="textlink" onClick={() => set({ transcript: "", origin: "video", heardUrl: "" })}>{t.clear}</button></p>
         )}
 
         <div className="submit">
-          <button type="submit" className="button mark">{t.write}</button>
+          <button type="submit" className="button mark" disabled={listening}>{t.write}</button>
           {canGoBack && <button type="button" className="button plain" onClick={onBack}>{t.back}</button>}
           <p className="hint keys">{t.shortcut}</p>
         </div>

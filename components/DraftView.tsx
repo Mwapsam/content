@@ -7,6 +7,8 @@ import { clock, Copy, Elapsed } from "./ui";
 
 type Props = {
   t: T; lang: Lang; result: Result; original: Draft; videoId: string;
+  /** The podcast file whose clock the timestamps follow. Without it they are the video's. */
+  audio?: string;
   /** When the check began, or null when none is running. */
   checkingSince: number | null;
   tabs: React.ReactNode;
@@ -21,7 +23,7 @@ const flagged = (c: Claim) => c.status !== "supported";
 /** Browsers without field-sizing need a sensible height to start from. */
 const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
 
-export function DraftView({ t, lang, result, original, videoId, checkingSince, tabs, checkError, onCheck, onStop, onChange }: Props) {
+export function DraftView({ t, lang, result, original, videoId, audio, checkingSince, tabs, checkError, onCheck, onStop, onChange }: Props) {
   const { draft, claims, checked, source, pick } = result;
   const [editing, setEditing] = useState<number | null>(null);
   const [playing, setPlaying] = useState<{ at: number; from: HTMLElement } | null>(null);
@@ -210,20 +212,28 @@ export function DraftView({ t, lang, result, original, videoId, checkingSince, t
           <textarea lang={postLang} aria-label={t.description} rows={rowsFor(draft.description)} value={draft.description} onChange={(e) => edit(() => ({ description: e.target.value }))} />
           {tags && <div className="row"><h2>{t.tags}</h2><Copy value={tags} label={t.copy} t={t} /></div>}
           {tags && <p lang={postLang}>{tags}</p>}
+          {audio && <p className="hint">{t.audioPost}</p>}
           <p className="hint">{length.toLocaleString()} {t.words}. {t.showModel} {result.model}</p>
         </div>
       </main>
 
       {playing && (
         <div ref={dock} className="dock" role="region" aria-label={`${t.play} ${clock(playing.at)}`} tabIndex={-1} onKeyDown={(e) => { if (e.key === "Escape") stopVideo(); }}>
+          {audio ? (
+            <audio
+              key={playing.at} controls autoPlay src={`${audio.split("#")[0]}#t=${playing.at}`}
+              onLoadedMetadata={(e) => { if (Math.abs(e.currentTarget.currentTime - playing.at) > 1) e.currentTarget.currentTime = playing.at; }}
+            />
+          ) : (
           <iframe
             key={playing.at} title={source.title || "YouTube"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             referrerPolicy="strict-origin-when-cross-origin"
             src={`https://www.youtube-nocookie.com/embed/${videoId}?start=${playing.at}&autoplay=1&playsinline=1`}
           />
+          )}
           <div>
-            <a href={`https://www.youtube.com/watch?v=${videoId}&t=${playing.at}s`} target="_blank" rel="noreferrer">{t.openYouTube}</a>
-            <button type="button" className="textlink" onClick={stopVideo}>{t.close}</button>
+            <a href={audio ? `${audio.split("#")[0]}#t=${playing.at}` : `https://www.youtube.com/watch?v=${videoId}&t=${playing.at}s`} target="_blank" rel="noreferrer">{audio ? t.openAudio : t.openYouTube}</a>
+            <button type="button" className="textlink" onClick={stopVideo}>{audio ? t.closeAudio : t.close}</button>
           </div>
         </div>
       )}

@@ -1,11 +1,18 @@
 import type { Draft, Input, Result } from "./types";
 
-export type Form = Omit<Input, "clientId">;
-export type Ready = { result: Result; original: Draft; videoId: string; checking?: boolean };
+export type Form = Omit<Input, "clientId"> & {
+  /** The podcast link as typed. */
+  audioUrl: string;
+  /** Whose clock the transcript's timestamps follow: the video's, or that of the audio at heardUrl. */
+  origin: "video" | "audio";
+  heardUrl: string;
+};
+/** audio is set when the post was written from podcast audio, so its timestamps belong to that file. */
+export type Ready = { result: Result; original: Draft; videoId: string; audio?: string; checking?: boolean };
 export type Post = { id: string; at: number; form: Form; slots: Ready[]; /** Captions fetched for this post. Pasted text is in form. */ transcript?: string };
 type Settings = { lang?: string; form?: Partial<Form>; current?: string | null; slots?: Ready[] };
 
-export const blank: Form = { videoUrl: "", language: "en", audience: "", view: "", transcript: "" };
+export const blank: Form = { videoUrl: "", language: "en", audience: "", view: "", transcript: "", audioUrl: "", origin: "video", heardUrl: "" };
 
 const SETTINGS = "studio-v2"; // v1 held Rednote slides, which this app cannot show.
 // One key per post: saving an edit rewrites one post, and two open windows do not undo each other's posts.

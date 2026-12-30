@@ -60,6 +60,9 @@ a { color: var(--petrol); text-underline-offset: 3px; }
 .composer input[type="url"], .composer textarea { width: 100%; border: 2px solid transparent; border-radius: 6px; background: #fff; color: var(--ink); padding: 10px 14px; }
 .composer input[type="url"] { min-height: 58px; font-size: 1.125rem; }
 .composer textarea { max-height: 45vh; }
+.audiorow { display: flex; flex-wrap: wrap; gap: 10px; }
+.composer .audiorow input { flex: 1 1 240px; min-width: 0; min-height: 46px; font-size: 1rem; }
+.button:disabled { opacity: .55; cursor: default; }
 .composer ::placeholder { color: #6b7f87; }
 .composer [aria-invalid="true"] { border-color: var(--marker); }
 .link { position: relative; }
@@ -200,6 +203,7 @@ button.time:hover { background: var(--petrol); color: #fff; }
 .dock { position: fixed; right: 20px; bottom: 20px; z-index: 3; width: min(400px, calc(100vw - 32px)); background: var(--petrol-deep); color: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 14px 40px rgb(8 59 74 / .4); animation: rise .22s ease-out; }
 .dock:focus { outline: 0; }
 .dock iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.dock audio { display: block; width: calc(100% - 20px); margin: 12px 10px 4px; }
 .dock > div { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; }
 .dock a, .dock .textlink { color: #fff; }
 .dock :focus-visible { outline-color: var(--marker); }

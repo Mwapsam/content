@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { post } from "@/lib/client";
 import { text, type Lang, type T } from "@/lib/text";
 import { blank, deletePost, loadAll, newId, savePost, saveSettings, type Form, type Post, type Ready } from "@/lib/storage";
 import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Stage } from "@/lib/types";
@@ -13,31 +14,6 @@ type Slot = { stage: Stage } | { failed: string } | Ready;
 
 const needsPaste = ["nocaptions", "unavailable", "blocked", "network", "toolong"];
 const isReady = (s: Slot | undefined): s is Ready => !!s && "result" in s;
-
-/** Reads the server's events. Returns why it failed, or null when it ran to the end. */
-async function post(url: string, body: unknown, signal: AbortSignal, handle: (ev: Event) => void): Promise<string | null> {
-  try {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
-    if (!res.ok || !res.body) return (await res.json().catch(() => null))?.code ?? "upstream";
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buffer = "";
-    let finished = false;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return finished ? null : "upstream";
-      buffer += value;
-      const lines = buffer.split("\n");
-      buffer = lines.pop()!;
-      for (const line of lines) {
-        const ev: Event = JSON.parse(line);
-        if (ev.type === "done") finished = true;
-        handle(ev);
-      }
-    }
-  } catch {
-    return "upstream";
-  }
-}
 
 function problems(f: Form, t: T) {
   const e: Errors = {};
@@ -75,13 +51,13 @@ export function Studio() {
   // Posts and the form survive a refresh, in this browser only.
   useEffect(() => {
     const all = loadAll();
-    const post = all.posts.find((p) => p.id === all.current);
+    const last = all.posts.find((p) => p.id === all.current);
     setPosts(all.posts);
     setForm(all.form);
     setPasting(!!all.form.transcript);
-    if (post) {
-      setSlots(post.slots);
-      setCurrent(post);
+    if (last) {
+      setSlots(last.slots);
+      setCurrent(last);
     }
     setLang(all.lang && all.lang in text ? (all.lang as Lang) : navigator.language.startsWith("zh") ? "zh" : "en");
     setLoaded(true);
@@ -92,9 +68,9 @@ export function Studio() {
   useEffect(() => {
     const ready = slots.filter(isReady);
     if (!loaded || !current || !ready.length) return;
-    const post: Post = { id: current.id, at: current.at, form: current.form, slots: ready, transcript: current.transcript };
-    setFull(!savePost(post));
-    setPosts((all) => (all.some((p) => p.id === post.id) ? all.map((p) => (p.id === post.id ? post : p)) : [post, ...all]));
+    const saved: Post = { id: current.id, at: current.at, form: current.form, slots: ready, transcript: current.transcript };
+    setFull(!savePost(saved));
+    setPosts((all) => (all.some((p) => p.id === saved.id) ? all.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...all]));
   }, [loaded, current, slots]);
 
   const openPost = (p: Post) => {
@@ -145,6 +121,7 @@ export function Studio() {
     const previous = slots;
     const videoId = youtubeId(form.videoUrl)!;
     const pasted = !!form.transcript.trim();
+    const audio = pasted && form.origin === "audio" ? form.heardUrl : undefined;
     const put = (i: number, f: (s: Slot | undefined) => Slot) => setSlots((all) => Object.assign([...all], { [i]: f(all[i]) }));
     let got = false;
     let transcript: string | undefined;
@@ -177,7 +154,7 @@ export function Studio() {
         put(ev.index, (s) =>
           isReady(s)
             ? { ...s, checking: false, result: { ...result, draft: s.result.draft, pick: s.result.pick } }
-            : { result, original: result.draft, videoId, checking: ev.type === "draft" },
+            : { result, original: result.draft, videoId, audio, checking: ev.type === "draft" },
         );
       }
     };
@@ -249,7 +226,7 @@ export function Studio() {
             <button type="button" className="button plain" onClick={() => { setFailure(null); setTried(false); setComposing(true); }}>{t.change}</button>
             <button
               type="button" className="button plain"
-              onClick={() => { setForm({ ...form, videoUrl: "", transcript: "" }); setPasting(false); setFailure(null); setTried(false); setComposing(true); }}
+              onClick={() => { setForm({ ...form, videoUrl: "", transcript: "", audioUrl: "", origin: "video", heardUrl: "" }); setPasting(false); setFailure(null); setTried(false); setComposing(true); }}
             >
               {t.newPost}
             </button>
@@ -273,7 +250,7 @@ export function Studio() {
       )}
       {view === "post" && (isReady(slot) ? (
         <DraftView
-          key={tab} t={t} lang={lang} result={slot.result} original={slot.original} videoId={slot.videoId}
+          key={tab} t={t} lang={lang} result={slot.result} original={slot.original} videoId={slot.videoId} audio={slot.audio}
           checkingSince={busy && slot.checking ? checkSince : null} tabs={tabs} onStop={stop}
           checkError={checkFailure?.tab === tab ? checkError(checkFailure.code) : null} onCheck={recheck}
           onChange={(update) => setSlots((all) => all.map((s, i) => (i === tab && isReady(s) ? { ...s, result: update(s.result) } : s)))}
