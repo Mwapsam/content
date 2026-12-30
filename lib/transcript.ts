@@ -1,4 +1,7 @@
-import { reports } from "./sentences";
+import { alike, keepsFigures } from "./alike";
+import { toFigures } from "./numbers";
+import { realName, ROLE } from "./roles";
+import { addedLimits, creditsSource, healthAdvice, reports } from "./sentences";
 import type { Claim, Prep, RawClaim } from "./types";
 
 const STAMP = /^\s*([[(]?)((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*/;
@@ -105,8 +108,26 @@ function labelClips(pieces: Piece[]): Piece[] {
   });
 }
 
-/** The transcript cut where the speaker changes. Nothing is left out or corrected yet. */
+/** One person presents the video. A few lines given to someone else are the model's slips, or a clip that is played. */
+export function isSolo(pieces: Piece[]): boolean {
+  const count = (who: Who) => pieces.reduce((n, p) => n + (p.who === who ? p.text.length : 0), 0);
+  const [host, guest] = [count("host"), count("guest")];
+  return host + guest > 0 && Math.min(host, guest) < (host + guest) * 0.03;
+}
+
+/** The transcript cut where the speaker changes. Nothing is left out or corrected yet. With one speaker, only promotions are marked. */
 export function speakerPieces(transcript: string, prep?: Prep): Piece[] {
+  const pieces = labelledPieces(transcript, prep);
+  return isSolo(pieces) ? pieces.map((p) => ({ ...p, who: p.who === "promo" ? p.who : undefined, recap: undefined })) : pieces;
+}
+
+/** What is said within half a minute of a moment, for judging what "it" or "they" means there. */
+export function passageAt(transcript: string, prep: Prep | undefined, seconds: number): string {
+  return speakerPieces(transcript, prep).filter((p) => p.seconds !== null && Math.abs(p.seconds - seconds) <= 30)
+    .map((p, i, all) => (p.who && p.who !== all[i - 1]?.who ? `${p.who.toUpperCase()}: ` : "") + correct(p.text, prep)).join(" ");
+}
+
+export function labelledPieces(transcript: string, prep?: Prep): Piece[] {
   const segments = parseTranscript(transcript);
   if (!prep?.turns.length) return segments;
   const pieces: Piece[] = [];
@@ -141,7 +162,7 @@ export function speakerPieces(transcript: string, prep?: Prep): Piece[] {
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Applies the corrections that are certain, to whole words only. */
 export function correct(text: string, prep?: Prep): string {
-  return (prep?.fixes ?? []).filter((f) => f.sure).sort((a, b) => b.wrong.length - a.wrong.length)
+  return (prep?.fixes ?? []).filter((f) => f.sure && keepsFigures(f)).sort((a, b) => b.wrong.length - a.wrong.length)
     .reduce((s, f) => s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(f.wrong)}(s?)(?![\\p{L}\\p{N}])`, "gu"), (_, s) => f.right + s), text);
 }
 
@@ -166,7 +187,7 @@ export function indexTranscript(transcript: string, prep?: Prep) {
 }
 
 /** after: the rest of the sentence and the next two, by the same speaker. */
-type Hit = { found: boolean; seconds: number | null; who?: Who; reported?: boolean; after?: string };
+type Hit = { found: boolean; seconds: number | null; who?: Who; reported?: boolean; /** The name in "Anthropic said", when the quote starts that way. */ by?: string; after?: string };
 function indexPieces(pieces: Piece[]) {
   let text = "";
   const marks: { at: number; seconds: number | null; who?: Who; recap?: boolean }[] = [];
@@ -214,9 +235,10 @@ function indexPieces(pieces: Piece[]) {
     const [at, end] = place;
     // Right after "he said", it is somebody else repeating the words.
     const mark = marks.findLast((m) => m.at <= at);
+    const by = said.match(/^\W*(?:[Aa]nd )?(\p{Lu}\w+) (?:said|says|told (?:me|us))\b/u)?.[1];
     const reported = !!mark?.recap || /(?:he|she|they)(?:said|says|toldme|toldus)$/.test(text.slice(Math.max(0, at - 14), at)) || /^\W*(?:[Aa]nd )?(?:[Hh]e|[Ss]he|[Tt]hey|\p{Lu}\w+) (?:said|says|told (?:me|us))\b/u.test(said);
     const after = following(end, mark?.who);
-    return { found: true, seconds: mark?.seconds ?? null, ...(after && { after }), ...(mark?.who && { who: mark.who }), ...(reported && { reported }) };
+    return { found: true, seconds: mark?.seconds ?? null, ...(after && { after }), ...(mark?.who && { who: mark.who }), ...(reported && { reported }), ...(by && !mark?.recap && { by }) };
   };
 }
 
@@ -266,29 +288,39 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
   const find = indexTranscript(transcript, prep);
   const segments = parseTranscript(transcript);
   const all = segments.map((s) => correct(s.text, prep)).join(" ");
+  const inFigures = toFigures(all);
   const letters = norm(all);
-  const figures = new Set([...all.matchAll(FIGURE)].map((m) => digits(m[0])));
+  const figures = new Set([...all.matchAll(FIGURE), ...inFigures.matchAll(FIGURE)].map((m) => digits(m[0])));
   const end = segments.at(-1)?.seconds ?? 0;
+  // With one presenter, "Musk said" and "one account said" leave no doubt whose words these are.
+  const alone = !!prep?.turns.length && isSolo(labelledPieces(transcript, prep));
+  const roles = new Set(raw.map((c) => c.speaker?.toLowerCase()));
+  // One presenter has no guest whose words could be mixed up with a host's.
+  const two = prep?.turns.length ? !isSolo(labelledPieces(transcript, prep)) : roles.has("host") && roles.has("guest");
   return raw.map(({ section, claim, supported, quote, opinion, skipped, problem, speaker, secondhand, names = [], doubt, omitted }): Claim => {
-    if (skipped || opinion) return { section, claim, quote: "", status: skipped ? "unchecked" : "opinion", seconds: null };
+    if (skipped || opinion) return { section, claim, quote: "", status: skipped ? "unchecked" : "opinion", seconds: null, ...(healthAdvice(claim) && { health: true }) };
     const hit = find(quote);
     if (!hit.found && echoes(claim, quote)) quote = "";
     // One founder cannot be the only one when the video says "co-founded".
     const sole = /\b(?:sole|only|single) founder of ((?:\p{Lu}\w*\s?)+)/u.exec(claim)?.[1].trim();
     const shared = sole && letters.includes(norm(`co-founded ${sole}`)) ? [`sole founder → co-founded ${sole}`] : [];
-    problem = [problem, ...shared, ...swapped(claim, quote).filter((w) => !problem?.includes(w))].filter(Boolean).join("; ");
+    const role = claim.match(ROLE)?.[1];
+    problem = [problem, role && `“${role}”?`, ...(hit.found ? addedLimits(claim, quote).filter((w) => !problem?.includes(w)).map((w) => `+ “${w}”`) : []), ...shared, ...swapped(claim, quote).filter((w) => !problem?.includes(w))].filter(Boolean).join("; ");
     const agrees = supported && !problem;
     const status = agrees ? (hit.found ? "supported" : "unverified") : hit.found ? "mismatch" : "unsupported";
     const at = hit.seconds;
     const misplaced = at !== null && end > 0 && ((ENDING.test(claim) && at < end * 0.85) || (OPENING.test(claim) && at > end * 0.15));
     // Without labels, which take a request of their own, the checker's word is the next best.
     const who = hit.who ?? speaker?.toLowerCase();
-    const byHost = who === "host" && reports(claim) && !HOST.test(claim) && !(prep?.host && claim.includes(prep.host.split(" ")[0]));
+    const byHost = two && who === "host" && reports(claim) && !HOST.test(claim) && !(prep?.host && claim.includes(prep.host.split(" ")[0]));
     const from = hit.who === "promo" ? "promo" as const : byHost ? "host" as const : undefined;
     const said = who === "guest" ? prep?.guest || speaker : who === "host" ? prep?.host || speaker : speaker;
+    const known = said && realName(said) ? said : undefined;
+    // "Anthropic said" is no secret when the post credits Anthropic too. The guest's name there means the host is talking.
+    const passedOn = hit.reported && !(hit.by && claim.includes(hit.by) && !prep?.guest.includes(hit.by));
     // The same video can call somebody both a founder and a co-founder.
     const joint = [...claim.matchAll(/(?<!co[-\s]?)\b(?:founded|founder of) ((?:\p{Lu}\w*\s?)+)/gu)].map((m) => `co-founded ${m[1].trim()}`).find((w) => letters.includes(norm(w)));
-    const unsure = (prep?.fixes ?? []).filter((f) => !f.sure && /\p{Lu}/u.test(f.right) && [f.right, f.wrong].some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(w)}(?![\\p{L}\\p{N}])`, "u").test(claim))).map((f) => `${f.wrong} → ${f.right}?`);
+    const unsure = (prep?.fixes ?? []).filter((f) => !f.sure && keepsFigures(f) && alike(f.wrong, f.right) && /\p{Lu}/u.test(f.right) && [f.right, f.wrong].some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(w)}(?![\\p{L}\\p{N}])`, "u").test(claim))).map((f) => `${f.wrong} → ${f.right}?`);
     doubt = [doubt, joint && `“${joint}” (${stampOf(find(joint).seconds ?? 0)})`, ...unsure].filter(Boolean).join(" ");
     const listed = [
       ...names.map((n) => n.trim()).filter((n) => n && claim.includes(n)).map((text) => ({ text, written: letters.includes(norm(text)) })),
@@ -296,8 +328,8 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
     ];
     return {
       section, claim, quote, status, seconds: at,
-      ...(problem && { problem }), ...(said && { speaker: said }), ...(from && { from }), ...((secondhand || hit.reported) && { secondhand: true }),
-      ...(misplaced && { order: end }), ...(listed.length && { names: listed }), ...(doubt && { doubt }), ...(omitted && { omitted }),
+      ...(problem && { problem }), ...(known && { speaker: known }), ...(from && { from }), ...((secondhand || passedOn) && !(alone && creditsSource(claim)) && { secondhand: true }),
+      ...(misplaced && { order: end }), ...(listed.length && { names: listed }), ...(doubt && { doubt }), ...(omitted && { omitted }), ...(healthAdvice(claim, quote) && { health: true }),
     };
   });
 }

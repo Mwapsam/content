@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { hidesFailure, TURNS } from "../lib/sentences.ts";
-import { alike, spread } from "../lib/prepare.ts";
+import { alike } from "../lib/alike.ts";
+import { spread } from "../lib/prepare.ts";
 import { echoes, indexTranscript, parseTranscript, sourceText, speakerPieces, swapped, verifyClaims } from "../lib/transcript.ts";
 
 const raw = readFileSync(new URL("fixtures/9jyAYHFLEd0.txt", import.meta.url), "utf8");
@@ -84,6 +85,7 @@ test("the host is recognised when labelling the speakers failed", () => {
   const [c, d] = verifyClaims([
     { section: 1, claim: "Thrun said to work out who will buy it", quote: "Sebastian said they built Google Glass without fully understanding who would buy it", speaker: "HOST", supported: true },
     { section: 1, claim: "Thrun said to work out who will buy it", quote: "That is worth figuring out before you spend months building", speaker: "HOST", supported: true },
+    { section: 1, claim: "Life is amazing", quote: "Life is amazing and most of the things I touch", speaker: "GUEST", supported: true },
   ], raw);
   assert.deepEqual([c.secondhand, c.from, d.from], [true, "host", "host"]);
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { realName } from "./roles";
 
 export function youtubeId(url: string): string | null {
   try {
@@ -55,15 +56,15 @@ export function partChanged(a: Draft, b: Draft, n: number): boolean {
 
 const lines = z.array(z.string()).default([]);
 /** What a fair article about the video must keep. */
-export const NotesSchema = z.object({ presenter: z.string().default(""), disputed: lines, replies: lines, others: lines, interests: lines, names: lines, figures: lines });
+export const NotesSchema = z.object({ presenter: z.string().default("").transform(realName), disputed: lines, replies: lines, others: lines, interests: lines, names: lines, figures: lines });
 export type Notes = z.infer<typeof NotesSchema>;
 
 const Who = z.enum(["host", "guest", "promo"]);
 const Fix = z.object({ wrong: z.string().trim().min(1).max(200), right: z.string().trim().min(1).max(200), sure: z.boolean() });
 /** The model's reading of one part of a transcript. */
 export const PartSchema = z.object({
-  host: z.string().nullish().transform((s) => s?.trim() ?? ""),
-  guest: z.string().nullish().transform((s) => s?.trim() ?? ""),
+  host: z.string().nullish().transform((s) => realName(s ?? "")),
+  guest: z.string().nullish().transform((s) => realName(s ?? "")),
   turns: z.array(z.object({ at: z.string().transform((s) => s.replace(/[[\]\s]/g, "")), words: z.string(), who: Who })).max(600),
 });
 /** Entries that are too long or malformed are dropped, so one of them does not cost the rest. */
@@ -131,9 +132,13 @@ export const CheckSchema = z.object({
 });
 
 /** Names that may be wrong although the transcript has them. */
-export const DoubtsSchema = z.object({ doubts: z.array(z.object({ name: z.string(), wrong: z.boolean(), likely: words, why: words })).max(60) });
+export const DoubtsSchema = z.object({ doubts: z.array(z.object({ name: z.string(), wrong: z.boolean(), basis: words, likely: words, why: words })).max(60) });
 
 export const ReviewSchema = z.object({ verdicts: z.array(z.object({ n: z.coerce.number(), misleads: z.boolean(), why: words, quote: words })).max(150) });
+
+/** Who and what a claim is about, judged from the passage alone. */
+export const MeaningSchema = z.object({ entries: z.array(z.object({ n: z.coerce.number(), video: words, post: words, source: words, credited: z.boolean().nullish(), same: z.boolean(), why: words })).max(200) });
+export const AloneSchema = z.object({ lines: z.array(z.object({ n: z.coerce.number(), alone: words })).max(200) });
 
 export type RawClaim = {
   section: number; claim: string; supported: boolean; quote: string;
@@ -171,6 +176,8 @@ export type Claim = {
   doubt?: string;
   /** What the speaker says right after the quote, when it changes the meaning and the post leaves it out. */
   omitted?: string;
+  /** Health advice. Somebody should always read it. */
+  health?: boolean;
   /** Set in the browser when a person has looked at a flagged claim. */
   cleared?: boolean;
 };

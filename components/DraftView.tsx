@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { postHtml, postMarkdown, toHtml } from "@/lib/markdown";
+import { hasRole } from "@/lib/roles";
 import type { Lang, T } from "@/lib/text";
 import { partChanged, VIEW_GAP, type Claim, type Draft, type Prep, type Result } from "@/lib/types";
 import { clock, Copy, Elapsed } from "./ui";
@@ -24,7 +25,7 @@ type Props = {
 };
 
 /** What a person has to look at. A supported claim still counts when anything about it is in doubt. */
-const flagged = (c: Claim) => (c.status !== "supported" && c.status !== "opinion") || !!c.secondhand || !!c.order || !!c.doubt || !!c.from || !!c.omitted || (c.status !== "opinion" && !!c.problem);
+const flagged = (c: Claim) => (c.status !== "supported" && c.status !== "opinion") || !!c.secondhand || !!c.order || !!c.doubt || !!c.from || !!c.omitted || !!c.health || (c.status !== "opinion" && !!c.problem);
 /** Browsers without field-sizing need a sensible height to start from. */
 const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
 
@@ -56,7 +57,8 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
   const length = result.language === "zh" ? (whole.match(/\p{Script=Han}/gu) ?? []).length : whole.split(/\s+/).filter((w) => /\w/.test(w)).length;
 
   const gap = Object.values(VIEW_GAP).some((g) => whole.includes(g));
-  const blocked = (!checked && !result.confirmed) || gap ? "copy-blocked" : undefined;
+  const role = hasRole(draft, pick);
+  const blocked = (!checked && !result.confirmed) || gap || role ? "copy-blocked" : undefined;
 
   // In reading order, so the button walks down the page.
   const open = claims.map((c, i) => ({ c, i })).filter(({ c }) => flagged(c) && !c.cleared).sort((a, b) => a.c.section - b.c.section || a.i - b.i);
@@ -81,6 +83,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
   const labels = (c: Claim) => [
     c.status !== "supported" && t[c.status],
     c.from && (c.from === "host" ? t.fromHost : t.fromPromo),
+    c.health && t.health,
     c.omitted && t.omitted,
     c.secondhand && t.secondhand,
     c.order && t.order.replace("{at}", clock(c.seconds ?? 0)).replace("{end}", clock(c.order)),
@@ -101,7 +104,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
     const here = claims.map((c, i) => ({ c, i })).filter(({ c }) => c.section === n);
     const bad = here.filter(({ c }) => flagged(c));
     const good = here.filter(({ c }) => !flagged(c) && c.status !== "opinion");
-    const opinions = here.filter(({ c }) => c.status === "opinion");
+    const opinions = here.filter(({ c }) => c.status === "opinion" && !flagged(c));
     // Each name or figure is listed once, where the post first uses it.
     const names = here.flatMap(({ c, i }) => (c.names ?? []).filter((x, j, all) => all.findIndex((y) => y.text === x.text) === j && firstUse.get(x.text) === i).map((x) => ({ ...x, c })));
     if (!here.length) return null;
@@ -178,7 +181,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
 
       {/* Google Translate rewrites the page: it cut paragraphs short, and React cannot update text it has replaced. */}
       <main className="workspace notranslate" translate="no">
-        {blocked && <p id="copy-blocked" className="banner">{gap ? t.gapNote : t.copyBlocked}</p>}
+        {blocked && <p id="copy-blocked" className="banner">{role ? t.roleNote : gap ? t.gapNote : t.copyBlocked}</p>}
         {checkingSince !== null && <p className="banner">{t.checkingNote}</p>}
         {checkingSince === null && (!checked || checkError) && (
           <div className="banner warn recheck">

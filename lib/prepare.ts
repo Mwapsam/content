@@ -1,4 +1,5 @@
 import "server-only";
+import { alike, keepsFigures } from "./alike";
 import { completeJson } from "./nvidia";
 import { fixesPrompt, preparePrompt } from "./prompts";
 import { formatSegments, parseTranscript, toSeconds, type Segment } from "./transcript";
@@ -17,14 +18,6 @@ const common = (all: string[]) => {
   for (const x of all) if (x) count.set(x, (count.get(x) ?? 0) + 1);
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 };
-
-/** A misheard word sounds like the right one. If it does not, the model is guessing. */
-export function alike(a: string, b: string): boolean {
-  const [x, y] = [a, b].map((s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
-  let row = Array.from({ length: y.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= x.length; i++) row = row.reduce<number[]>((now, up, k) => [...now, k ? Math.min(up + 1, now[k - 1] + 1, row[k - 1] + (x[i - 1] === y[k - 1] ? 0 : 1)) : i], []);
-  return row[y.length] <= Math.max(x.length, y.length) / 2;
-}
 
 /**
  * The model tends to correct a word once and overlook it a few lines on. A sure correction of one ordinary word also holds
@@ -72,7 +65,7 @@ export async function prepare(model: string, material: Material, description: st
   const fixes = new Map<string, Prep["fixes"][number]>();
   for (const f of spread(found.flatMap((r) => r.fixes).map((f) => ({ ...f, sure: f.sure && alike(f.wrong, f.right) })), segments)) {
     // Only what is really there can be corrected. Two answers that differ mean nobody knows.
-    if (!raw.includes(f.wrong) || f.wrong === f.right || f.wrong.length < 3) continue;
+    if (!raw.includes(f.wrong) || f.wrong === f.right || f.wrong.length < 3 || !keepsFigures(f)) continue;
     const other = fixes.get(f.wrong);
     fixes.set(f.wrong, other && other.right !== f.right ? { ...other, sure: false } : f);
   }

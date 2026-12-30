@@ -87,6 +87,11 @@ try {
     assert(copied.includes(postMarkdown(result)), "Copy Markdown gives the saved text");
     assert(!copied.join().includes("TRANSLATED") && postMarkdown(result).includes(INTRO));
   }
+  const named = structuredClone(checked);
+  named.slots[0].result.draft.sections[0].body = "GUEST says so.";
+  await show("c", named);
+  await open();
+  assert.deepEqual(await run(`[[...document.querySelectorAll(".copies button")].every((b) => b.disabled), document.querySelector("#copy-blocked")?.textContent.includes("GUEST")]`), [true, true], "a role instead of a name blocks copying");
   console.log("ok: claims, translation guard and copying");
   await show("t", post);
 
