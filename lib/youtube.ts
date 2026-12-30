@@ -9,6 +9,7 @@ import {
 } from "youtube-transcript-plus";
 import { WorkflowError } from "./nvidia";
 import { fetchRetry } from "./retry";
+import { decodeEntities } from "./transcript";
 import { TRANSCRIPT_MAX, youtubeId, type Input, type Source } from "./types";
 
 type Track = { languageCode?: string; kind?: string };
@@ -31,7 +32,7 @@ export function formatSegments(segments: Pick<TranscriptSegment, "text" | "offse
       const s = Math.floor(offset);
       const h = Math.floor(s / 3600);
       const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
-      return { stamp: `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`, text: text.replace(/\s+/g, " ").trim() };
+      return { stamp: `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`, text: decodeEntities(text).replace(/\s+/g, " ").trim() };
     })
     .filter((l) => l.text)
     .map((l) => `[${l.stamp}] ${l.text}`)

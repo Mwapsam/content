@@ -18,24 +18,36 @@ export class WorkflowError extends Error {
 
 type Content = string | ({ type: "text"; text: string } | { type: "audio_url"; audio_url: { url: string } })[];
 type Message = { role: "user" | "assistant"; content: Content };
-const WRITING = { temperature: 1.0, top_p: 0.95, max_tokens: 16_000 };
+type Sampling = { temperature: number; top_p: number; max_tokens: number; response_format?: { type: "json_object" } };
+const WRITING: Sampling = { temperature: 1.0, top_p: 0.95, max_tokens: 16_000, response_format: { type: "json_object" } };
+/** The model sends something every second or two. Silence this long means the connection is dead. */
+const SILENCE_MS = 60_000;
 
 /** A reply that is cut off part way cannot be resumed, so ask again from the start. */
-export async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling = WRITING) {
+export async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling: Sampling = WRITING) {
   for (let n = 1; ; n++) {
-    const body = await request(model, messages, thinking, signal, sampling);
+    const silent = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => silent.abort(new TypeError("no data")), SILENCE_MS);
+    };
     try {
-      return await readStream(body);
+      alive();
+      const body = await request(model, messages, thinking, AbortSignal.any([signal, silent.signal]), sampling);
+      return await readStream(body, alive);
     } catch (e) {
       signal.throwIfAborted();
-      // A dropped connection is a TypeError. Anything else is an answer, not a network fault.
+      // A dropped or silent connection is a TypeError. Anything else is an answer, not a network fault.
       if (!(e instanceof TypeError) || n === 3) throw e;
       console.warn(`[network] ${model}: reply cut off, attempt ${n} of 3`);
+    } finally {
+      clearTimeout(timer);
     }
   }
 }
 
-async function request(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling: typeof WRITING) {
+async function request(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling: Sampling) {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw new WorkflowError("config", "NVIDIA_API_KEY is not set");
   const base = (process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
@@ -51,7 +63,7 @@ async function request(model: string, messages: Message[], thinking: boolean, si
       chat_template_kwargs: { enable_thinking: thinking },
     }),
     signal,
-  });
+  }, 6); // About 25 seconds in all, enough to outlast a short network drop.
   if (!res.ok || !res.body) {
     const detail = `${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`;
     if (res.status === 429) throw new WorkflowError("busy", detail);
@@ -63,7 +75,7 @@ async function request(model: string, messages: Message[], thinking: boolean, si
 }
 
 /** Streaming keeps long drafts from hitting a gateway timeout. Returns the full text. */
-async function readStream(body: ReadableStream<Uint8Array>) {
+async function readStream(body: ReadableStream<Uint8Array>, alive: () => void) {
   let text = "";
   let buffer = "";
   const take = (line: string) => {
@@ -76,6 +88,7 @@ async function readStream(body: ReadableStream<Uint8Array>) {
   };
   const decoder = new TextDecoder();
   for await (const part of body as unknown as AsyncIterable<Uint8Array>) {
+    alive();
     buffer += decoder.decode(part, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop()!;

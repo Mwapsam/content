@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { postHtml, postMarkdown, toHtml } from "@/lib/markdown";
 import type { Lang, T } from "@/lib/text";
-import type { Claim, Draft, Result } from "@/lib/types";
+import { VIEW_GAP, type Claim, type Draft, type Result } from "@/lib/types";
 import { clock, Copy, Elapsed } from "./ui";
 
 type Props = {
@@ -44,6 +44,9 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
   const tags = draft.tags.join(", ");
   const whole = parts.map((p) => `${p.heading ?? ""} ${p.body}`).join(" ");
   const length = result.language === "zh" ? (whole.match(/\p{Script=Han}/gu) ?? []).length : whole.split(/\s+/).filter((w) => /\w/.test(w)).length;
+
+  const gap = Object.values(VIEW_GAP).some((g) => whole.includes(g));
+  const blocked = (!checked && !result.confirmed) || gap ? "copy-blocked" : undefined;
 
   // In reading order, so the button walks down the page.
   const open = claims.map((c, i) => ({ c, i })).filter(({ c }) => flagged(c) && !c.cleared).sort((a, b) => a.c.section - b.c.section || a.i - b.i);
@@ -126,17 +129,24 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
         {/* An edited post has outgrown its check. An unchecked one gets the button in the banner. */}
         {checkingSince === null && checked && !checkError && parts.some((_, n) => changed(n)) && <button type="button" className="textlink" onClick={onCheck}>{t.checkAgain}</button>}
         <div className="copies">
-          <Copy value={postHtml(result)} label={t.copyHtml} t={t} />
-          <Copy primary value={postMarkdown(result)} label={t.copyMarkdown} t={t} />
+          <Copy value={postHtml(result)} label={t.copyHtml} t={t} blocked={blocked} />
+          <Copy primary value={postMarkdown(result)} label={t.copyMarkdown} t={t} blocked={blocked} />
         </div>
       </div>
 
       <main className="workspace">
+        {blocked && <p id="copy-blocked" className="banner">{gap ? t.gapNote : t.copyBlocked}</p>}
         {checkingSince !== null && <p className="banner">{t.checkingNote}</p>}
         {checkingSince === null && (!checked || checkError) && (
           <div className="banner warn recheck">
-            <p role="status">{checkError ?? t.notChecked}</p>
+            <p role="status">{[!checked && t.notChecked, checkError].filter(Boolean).join(" ")}</p>
             <button type="button" className="button plain" onClick={onCheck}>{t.checkAgain}</button>
+            {!checked && (
+              <label className="confirm">
+                <input type="checkbox" checked={!!result.confirmed} onChange={(e) => { const confirmed = e.target.checked; onChange((r) => ({ ...r, confirmed })); }} />
+                <span>{t.confirm}</span>
+              </label>
+            )}
           </div>
         )}
         {checked && !claims.length && <p className="banner warn">{t.noClaims}</p>}
@@ -207,7 +217,7 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
           <div className="row">
             <h2>{t.description}</h2>
             <span className="hint">{draft.description.length} {t.characters}</span>
-            <Copy value={draft.description} label={t.copy} t={t} />
+            <Copy value={draft.description} label={t.copy} t={t} blocked={blocked} />
           </div>
           <textarea lang={postLang} aria-label={t.description} rows={rowsFor(draft.description)} value={draft.description} onChange={(e) => edit(() => ({ description: e.target.value }))} />
           {tags && <div className="row"><h2>{t.tags}</h2><Copy value={tags} label={t.copy} t={t} /></div>}

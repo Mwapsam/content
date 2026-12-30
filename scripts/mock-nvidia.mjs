@@ -28,9 +28,10 @@ http.createServer(async (req, res) => {
   const audio = Array.isArray(content);
   const check = !audio && content.startsWith("You check");
   const draft = content.includes("LANGUAGE: English") ? en : zh;
-  let out = check ? "<think>{ hmm }</think>\n" + JSON.stringify(claims) : "```json\n" + JSON.stringify(draft) + "\n```";
+  const notes = !audio && content.startsWith("Read this video transcript");
+  let out = notes ? "{}" : check ? "<think>{ hmm }</think>\n" + JSON.stringify(claims) : "```json\n" + JSON.stringify(draft) + "\n```";
   if (audio) out = "Alex says a small team can build a great product today." + " More talk about products and teams.".repeat(6);
-  if (body.model === "flaky" && first && !check) out = '{"titles": ["cut o';
+  if (body.model === "flaky" && first && !check && !notes) out = '{"titles": ["cut o';
   if (body.model === "nocheck" && check) out = "sorry";
   await new Promise((r) => setTimeout(r, check ? 4000 : 1500)); // Long enough to see each stage.
   res.writeHead(200, { "Content-Type": "text/event-stream" });

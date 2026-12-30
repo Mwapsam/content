@@ -68,15 +68,17 @@ export function Composer({ t, form, errors, failure, canGoBack, saved, pasting, 
           </div>
         </fieldset>
 
+        <div className="field">
+          <label htmlFor="audience">{t.audience}</label>
+          <p id="audience-hint" className="hint">{t.audienceHint}</p>
+          <textarea rows={2} maxLength={2000} required {...props("audience", true)} />
+          {error("audience")}
+        </div>
+
         <div className="extras">
           <details>
-            <summary>{t.more}<small>{form.audience.trim() || form.view.trim() ? t.filled : t.optional}</small></summary>
+            <summary>{t.more}<small>{form.view.trim() ? t.filled : t.optional}</small></summary>
             <div className="inside">
-              <div className="field">
-                <label htmlFor="audience">{t.audience}</label>
-                <p id="audience-hint" className="hint">{t.audienceHint}</p>
-                <textarea rows={2} maxLength={2000} {...props("audience", true)} />
-              </div>
               <div className="field">
                 <label htmlFor="view">{t.view}</label>
                 <p id="view-hint" className="hint">{t.viewHint}</p>

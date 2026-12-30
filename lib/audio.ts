@@ -2,6 +2,7 @@ import "server-only";
 import { download, type Get } from "./download";
 import { readMp3 } from "./mp3";
 import { complete, WorkflowError } from "./nvidia";
+import { wait } from "./retry";
 import type { Event, Gap } from "./types";
 import { formatSegments } from "./youtube";
 
@@ -20,13 +21,6 @@ const MAX_CHARS = 1200;
 const PROMPT =
   "Write down exactly what is said in this English recording. Output only the spoken words, with normal punctuation. " +
   "If there is no speech, output only NO_SPEECH. If the speech is in another language, output only NOT_ENGLISH.";
-
-const wait = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const stop = () => { clearTimeout(timer); reject(signal.reason); };
-    const timer = setTimeout(() => { signal.removeEventListener("abort", stop); resolve(); }, ms);
-    signal.addEventListener("abort", stop, { once: true });
-  });
 
 /** Hands out start times for requests, evenly spaced. A refusal holds back every request that has not started. */
 function pacer(signal: AbortSignal) {

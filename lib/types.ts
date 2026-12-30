@@ -14,6 +14,9 @@ export function youtubeId(url: string): string | null {
   }
 }
 
+/** Stands where the client's view belongs when they gave none. The post cannot be copied while it is there. */
+export const VIEW_GAP: Record<"en" | "zh", string> = { en: "[Add your own view here]", zh: "[在这里补充你的看法]" };
+
 export const TRANSCRIPT_MIN = 200;
 export const TRANSCRIPT_MAX = 300_000;
 
@@ -21,7 +24,7 @@ export const InputSchema = z.object({
   clientId: z.string().max(60),
   videoUrl: z.string().max(500).refine((v) => youtubeId(v) !== null),
   language: z.enum(["en", "zh"]),
-  audience: z.string().trim().max(2000),
+  audience: z.string().trim().min(1).max(2000),
   view: z.string().trim().max(3000),
   /** Empty means: fetch the captions from YouTube. */
   transcript: z.string().trim().max(TRANSCRIPT_MAX).refine((v) => !v || v.length >= TRANSCRIPT_MIN),
@@ -34,13 +37,24 @@ export const DraftSchema = z.object({
   description: z.string().trim().min(1),
   intro: z.string().trim().min(1),
   /** The last section is the conclusion. */
-  sections: z.array(z.object({ heading: z.string().trim().min(1), body: z.string().trim().min(1) })).min(3).max(8),
-  tags: z.array(z.string()).max(12),
+  sections: z.preprocess(
+    // Models sometimes add a heading with nothing under it.
+    (all) => (Array.isArray(all) ? all.filter((s) => typeof s?.body !== "string" || s.body.trim()) : all),
+    z.array(z.object({ heading: z.string().trim().min(1), body: z.string().trim().min(1) })).min(3).max(8),
+  ),
+  tags: z.array(z.string()).max(12).default([]),
 });
 export type Draft = z.infer<typeof DraftSchema>;
 
+const lines = z.array(z.string()).default([]);
+/** What a fair article about the video must keep. */
+export const NotesSchema = z.object({ presenter: z.string().default(""), disputed: lines, replies: lines, others: lines, interests: lines, figures: lines });
+export type Notes = z.infer<typeof NotesSchema>;
+
 /** A post sent back for another check. People edit posts, so parts may be empty here. */
 export const CheckInputSchema = InputSchema.extend({
+  /** Posts written before this was required have none. */
+  audience: z.string().trim().max(2000),
   model: z.string().max(200),
   source: z.object({ title: z.string().max(500), channel: z.string().max(500), url: z.string().max(500) }),
   draft: z.object({
@@ -90,6 +104,8 @@ export type Result = {
   claims: Claim[];
   /** False when the check itself failed, so nobody mistakes silence for a pass. */
   checked: boolean;
+  /** Set in the browser when a person says they checked the post themselves, because the check did not finish. */
+  confirmed?: boolean;
 };
 
 /** A stretch of audio, in seconds, that could not be transcribed properly. */
@@ -101,11 +117,12 @@ export type Event =
   | { type: "start"; count: number }
   /** Fetched captions, for the browser to keep so a later check does not need YouTube. */
   | { type: "material"; transcript: string }
-  /** The outcome of a repeated check. */
+  /** The outcome of a claim check. */
   | { type: "checked"; claims: Claim[] }
   | { type: "stage"; index: number; stage: Stage }
-  /** The draft is ready to read; its claims are still being checked. */
+  /** The draft is ready to read. The browser then asks for its check, which gets a request and time limit of its own. */
   | { type: "draft"; index: number; result: Result }
+  /** A finished draft that needs no check from here, because n8n wrote it. */
   | { type: "result"; index: number; result: Result }
   | { type: "audio"; stage: "downloading" | "transcribing"; percent?: number }
   | { type: "transcript"; transcript: string; seconds: number; gaps: Gap[] }

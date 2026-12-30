@@ -9,7 +9,8 @@ export const clock = (s: number) => {
   return `${h ? `${h}:${p(m)}` : m}:${p(s % 60)}`;
 };
 
-export function Copy({ value, label, t, primary }: { value: string; label: string; t: T; primary?: boolean }) {
+/** blocked is the id of the text that says why copying is off. */
+export function Copy({ value, label, t, primary, blocked }: { value: string; label: string; t: T; primary?: boolean; blocked?: string }) {
   const [note, setNote] = useState("");
   useEffect(() => {
     if (!note) return;
@@ -19,6 +20,7 @@ export function Copy({ value, label, t, primary }: { value: string; label: strin
   return (
     <button
       type="button" className={`button ${primary ? "solid" : "plain"} copy`} data-done={note === t.copied || undefined}
+      disabled={!!blocked} aria-describedby={blocked}
       onClick={() => navigator.clipboard.writeText(value).then(() => setNote(t.copied), () => setNote(t.copyFailed))}
     >
       {/* Both labels share one cell, so the button keeps its width. */}

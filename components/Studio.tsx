@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { post } from "@/lib/client";
 import { text, type Lang, type T } from "@/lib/text";
 import { blank, deletePost, loadAll, newId, savePost, saveSettings, type Form, type Post, type Ready } from "@/lib/storage";
-import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Stage } from "@/lib/types";
+import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Result, type Stage } from "@/lib/types";
 import { Composer, type Errors } from "./Composer";
 import { DraftView } from "./DraftView";
 import { Progress } from "./Progress";
@@ -18,6 +18,7 @@ const isReady = (s: Slot | undefined): s is Ready => !!s && "result" in s;
 function problems(f: Form, t: T) {
   const e: Errors = {};
   if (!youtubeId(f.videoUrl)) e.videoUrl = t.e_videoUrl;
+  if (!f.audience.trim()) e.audience = t.e_audience;
   const length = f.transcript.trim().length;
   if (length > 0 && length < TRANSCRIPT_MIN) e.transcript = t.e_short;
   if (length > TRANSCRIPT_MAX) e.transcript = t.e_long;
@@ -126,6 +127,7 @@ export function Studio() {
     let got = false;
     let transcript: string | undefined;
     let code = "upstream";
+    const checks: Promise<void>[] = [];
     setRun({ since: Date.now(), videoId, pasted });
     setFailure(null);
     setCheckFailure(null);
@@ -150,21 +152,19 @@ export function Studio() {
           setComposing(false);
           setCurrent({ id: newId(), at: Date.now(), form, transcript });
         }
-        // The check arrives minutes after the draft, so it must not undo edits made meanwhile.
-        put(ev.index, (s) =>
-          isReady(s)
-            ? { ...s, checking: false, result: { ...result, draft: s.result.draft, pick: s.result.pick } }
-            : { result, original: result.draft, videoId, audio, checking: ev.type === "draft" },
-        );
+        put(ev.index, () => ({ result, original: result.draft, videoId, audio, checking: ev.type === "draft" }));
+        if (ev.type === "draft") checks.push(check(ev.index, result, form, transcript, control.signal));
       }
     };
 
     code = (await post("/api/generate", { ...form, clientId: "cheng" }, control.signal, handle)) ?? code;
 
+    // Each draft is checked in a request of its own, so writing does not use up the time for checking.
+    if (got) setSlots((all) => all.map((s) => ("stage" in s ? { failed: control.signal.aborted ? "stopped" : code } : s)));
+    await Promise.all(checks);
     const stopped = control.signal.aborted;
     // Keep whatever was written. With nothing written, go back to the post that was there before.
-    if (got) setSlots((all) => all.map((s) => ("stage" in s ? { failed: stopped ? "stopped" : code } : isReady(s) ? { ...s, checking: false } : s)));
-    else {
+    if (!got) {
       setSlots(previous);
       setComposing(true);
       if (!stopped) setFailure(code);
@@ -175,35 +175,41 @@ export function Studio() {
 
   const slot = slots[tab];
 
-  /** Checks the post as it reads now, and leaves the text alone. */
+  /** Checks one draft's claims, and leaves its text alone. */
+  async function check(index: number, { draft, model, source }: Result, details: Form, transcript: string | undefined, signal: AbortSignal) {
+    const update = (d: Partial<Ready>, claims?: Claim[]) =>
+      setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, ...d, ...(claims && { result: { ...s.result, claims, checked: true } }) } : s)));
+    let code: string | null = null;
+    let done = false;
+    const body = {
+      ...details, clientId: "cheng", transcript: details.transcript || transcript || "",
+      model, source, draft: { intro: draft.intro, sections: draft.sections },
+    };
+    const failed = await post("/api/check", body, signal, (ev) => {
+      if (ev.type === "material") setCurrent((c) => c && { ...c, transcript: ev.transcript });
+      if (ev.type === "failed") code = ev.code;
+      // From here on, "edited" means edited since this check.
+      if (ev.type === "checked") {
+        done = true;
+        update({ original: draft }, ev.claims);
+      }
+    });
+    update({ checking: false });
+    code = failed ?? code ?? (done ? null : "upstream");
+    if (code && !signal.aborted) setCheckFailure({ tab: index, code });
+  }
+
+  /** Checks the post as it reads now. */
   async function recheck() {
     if (busy || !current || !isReady(slot)) return;
     const control = new AbortController();
     abort.current = control;
     const index = tab;
-    const { draft, model, source } = slot.result;
-    const update = (d: Partial<Ready>, claims?: Claim[]) =>
-      setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, ...d, ...(claims && { result: { ...s.result, claims, checked: true } }) } : s)));
     setCheckFailure(null);
     setCheckSince(Date.now());
     setRun({ since: Date.now(), videoId: slot.videoId, pasted: true });
-    update({ checking: true });
-
-    let code: string | null = null;
-    const { form: details } = current;
-    const body = {
-      ...details, clientId: "cheng", transcript: details.transcript || current.transcript || "",
-      model, source, draft: { intro: draft.intro, sections: draft.sections },
-    };
-    const failed = await post("/api/check", body, control.signal, (ev) => {
-      if (ev.type === "material") setCurrent((c) => c && { ...c, transcript: ev.transcript });
-      if (ev.type === "failed") code = ev.code;
-      // From here on, "edited" means edited since this check.
-      if (ev.type === "checked") update({ original: draft }, ev.claims);
-    });
-    update({ checking: false });
-    code = failed ?? code;
-    if (code && !control.signal.aborted) setCheckFailure({ tab: index, code });
+    setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, checking: true } : s)));
+    await check(index, slot.result, current.form, current.transcript, control.signal);
     setRun(null);
   }
   const checkError = (code: string) =>
