@@ -2,7 +2,7 @@ import { streamEvents } from "@/lib/stream";
 import { InputSchema } from "@/lib/types";
 import { runWorkflow } from "@/lib/workflow";
 
-export const maxDuration = 600;
+export const maxDuration = 300; // The most Vercel's Hobby plan allows. Keep the limit in lib/stream.ts below it.
 
 /** Writes a post and checks its claims. */
 export async function POST(req: Request) {

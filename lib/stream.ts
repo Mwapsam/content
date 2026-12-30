@@ -4,10 +4,13 @@ import type { Event } from "./types";
 
 type Emit = (event: Event) => void;
 
+/** Ends the work before the host does at maxDuration, so there is still time to report it. */
+const LIMIT_MS = 285_000;
+
 /** Replies with one JSON event per line. Pings keep Cloudflare and nginx from closing the connection. */
 export function streamEvents(req: Request, work: (emit: Emit, signal: AbortSignal) => Promise<void>): Response {
   const stop = new AbortController();
-  const signal = AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(570_000)]);
+  const signal = AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(LIMIT_MS)]);
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
