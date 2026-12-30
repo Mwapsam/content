@@ -7,7 +7,8 @@ export class WorkflowError extends Error {
     public code:
       | "busy" | "key" | "model" | "format" | "upstream" | "config"
       | "nocaptions" | "unavailable" | "blocked" | "network" | "toolong"
-      | "badlink" | "audiofetch" | "audiobig" | "notmp3" | "audiolong" | "audiofailed" | "nospeech",
+      | "badlink" | "audiofetch" | "audiobig" | "notmp3" | "audiolong" | "audiofailed" | "nospeech"
+      | "geminikey" | "geminibusy" | "geminifailed" | "geminislow" | "noprotect",
     detail?: string,
     /** How long the recording is, when that is the problem. */
     public seconds?: number,

@@ -149,6 +149,7 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
             )}
           </div>
         )}
+        {source.heard && <p className="banner warn">{t.heardNote.replace("{until}", clock(source.heard.until))}</p>}
         {checked && !claims.length && <p className="banner warn">{t.noClaims}</p>}
 
         <article className="sheet" lang={postLang}>

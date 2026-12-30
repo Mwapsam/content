@@ -82,8 +82,8 @@ export async function runWorkflow(input: Input, emit: Emit, signal: AbortSignal)
   if (!client) throw new WorkflowError("config", "unknown client");
 
   if (!input.transcript) emit({ type: "stage", index: 0, stage: "fetching" });
-  const material = await getMaterial(input, signal);
-  if (!input.transcript) emit({ type: "material", transcript: material.transcript });
+  const material = await getMaterial(input, signal, () => emit({ type: "stage", index: 0, stage: "listening" }));
+  if (!input.transcript) emit({ type: "material", transcript: material.transcript, heard: material.source.heard });
   if (process.env.N8N_WEBHOOK_URL) return runN8n(client, input, material, emit, signal);
 
   const models = configuredModels();

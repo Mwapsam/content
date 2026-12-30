@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { post } from "@/lib/client";
 import { text, type Lang, type T } from "@/lib/text";
 import { blank, deletePost, loadAll, newId, savePost, saveSettings, type Form, type Post, type Ready } from "@/lib/storage";
-import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Result, type Stage } from "@/lib/types";
+import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Heard, type Result, type Stage } from "@/lib/types";
 import { Composer, type Errors } from "./Composer";
 import { DraftView } from "./DraftView";
 import { Progress } from "./Progress";
@@ -12,7 +12,7 @@ import { Saved } from "./Saved";
 
 type Slot = { stage: Stage } | { failed: string } | Ready;
 
-const needsPaste = ["nocaptions", "unavailable", "blocked", "network", "toolong"];
+const needsPaste = ["nocaptions", "unavailable", "blocked", "network", "toolong", "geminikey", "geminibusy", "geminifailed", "geminislow", "noprotect"];
 const isReady = (s: Slot | undefined): s is Ready => !!s && "result" in s;
 
 function problems(f: Form, t: T) {
@@ -43,6 +43,8 @@ export function Studio() {
   const [checkSince, setCheckSince] = useState(0);
   const [checkFailure, setCheckFailure] = useState<{ tab: number; code: string } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  /** Gemini's last transcript. Trying again, or writing in the other language, need not spend its limit twice. */
+  const listened = useRef<{ videoId: string; transcript: string; heard: Heard } | null>(null);
   const t = text[lang];
   const errors = tried ? problems(form, t) : {};
   const hasPost = slots.some(isReady);
@@ -121,11 +123,12 @@ export function Studio() {
     abort.current = control;
     const previous = slots;
     const videoId = youtubeId(form.videoUrl)!;
-    const pasted = !!form.transcript.trim();
-    const audio = pasted && form.origin === "audio" ? form.heardUrl : undefined;
+    const kept = !form.transcript.trim() && listened.current?.videoId === videoId ? listened.current : null;
+    const pasted = !!form.transcript.trim() || !!kept;
+    const audio = pasted && !kept && form.origin === "audio" ? form.heardUrl : undefined;
     const put = (i: number, f: (s: Slot | undefined) => Slot) => setSlots((all) => Object.assign([...all], { [i]: f(all[i]) }));
     let got = false;
-    let transcript: string | undefined;
+    let transcript = kept?.transcript;
     let code = "upstream";
     const checks: Promise<void>[] = [];
     setRun({ since: Date.now(), videoId, pasted });
@@ -137,14 +140,17 @@ export function Studio() {
 
     const handle = (ev: Event) => {
       if (ev.type === "start") setSlots(Array.from({ length: ev.count }, () => ({ stage: "drafting" as const })));
-      if (ev.type === "material") transcript = ev.transcript;
+      if (ev.type === "material") {
+        transcript = ev.transcript;
+        if (ev.heard) listened.current = { videoId, transcript, heard: ev.heard };
+      }
       if (ev.type === "stage") put(ev.index, () => ({ stage: ev.stage }));
       if (ev.type === "failed") {
         code = ev.code;
         put(ev.index, () => ({ failed: ev.code }));
       }
       if (ev.type === "draft" || ev.type === "result") {
-        const { result } = ev;
+        const result = kept ? { ...ev.result, source: { ...ev.result.source, heard: kept.heard } } : ev.result;
         if (!got) {
           got = true;
           setTab(ev.index);
@@ -157,7 +163,7 @@ export function Studio() {
       }
     };
 
-    code = (await post("/api/generate", { ...form, clientId: "cheng" }, control.signal, handle)) ?? code;
+    code = (await post("/api/generate", { ...form, transcript: form.transcript || kept?.transcript || "", clientId: "cheng" }, control.signal, handle)) ?? code;
 
     // Each draft is checked in a request of its own, so writing does not use up the time for checking.
     if (got) setSlots((all) => all.map((s) => ("stage" in s ? { failed: control.signal.aborted ? "stopped" : code } : s)));
@@ -245,7 +251,7 @@ export function Studio() {
 
       {full && <p role="alert" className="full">{t.storageFull}</p>}
       {view === "progress" && run && (
-        <Progress t={t} stage={slots.some((s) => "stage" in s && s.stage === "fetching") ? "fetching" : "drafting"} pasted={run.pasted} since={run.since} videoId={run.videoId} onStop={stop} />
+        <Progress t={t} stage={slots.flatMap((s) => ("stage" in s ? [s.stage] : []))[0] ?? "drafting"} pasted={run.pasted} since={run.since} videoId={run.videoId} onStop={stop} />
       )}
       {view === "composer" && (
         <Composer

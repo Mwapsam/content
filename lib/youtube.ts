@@ -6,6 +6,7 @@ import {
   YoutubeTranscriptVideoUnavailableError,
   type FetchParams,
 } from "youtube-transcript-plus";
+import { hasGemini, hearVideo } from "./gemini";
 import { WorkflowError } from "./nvidia";
 import { fetchRetry } from "./retry";
 import { formatSegments } from "./transcript";
@@ -92,11 +93,22 @@ async function lookUp(id: string, signal: AbortSignal): Promise<Source> {
   }
 }
 
-/** Pasted text always wins. Otherwise the captions come from YouTube. */
-export async function getMaterial(input: Input, signal: AbortSignal): Promise<Material> {
+/** Problems with reaching YouTube or its captions, which Gemini does not have. */
+const GEMINI_CAN_HELP = ["blocked", "nocaptions", "network"];
+
+/** Pasted text always wins. Then YouTube's captions. Then, with a GEMINI_API_KEY and onListen, a transcript by Gemini. */
+export async function getMaterial(input: Input, signal: AbortSignal, onListen?: () => void): Promise<Material> {
   const id = youtubeId(input.videoUrl)!;
   if (input.transcript) return { transcript: input.transcript, source: await lookUp(id, signal) };
-  const material = await fetchCaptions(id, signal);
+  const material = await fetchCaptions(id, signal).catch(async (e): Promise<Material> => {
+    if (!onListen || !hasGemini() || !(e instanceof WorkflowError) || !GEMINI_CAN_HELP.includes(e.code)) throw e;
+    // On a public site, strangers could use up the quota.
+    if (process.env.VERCEL && !process.env.SITE_PASSWORD) throw new WorkflowError("noprotect");
+    console.warn(`[youtube] ${e.code}, asking Gemini instead`);
+    onListen();
+    const [source, { transcript, until }] = await Promise.all([lookUp(id, signal), hearVideo(watchUrl(id), signal)]);
+    return { transcript, source: { ...source, heard: { by: "gemini", until } } };
+  });
   if (material.transcript.length > TRANSCRIPT_MAX) throw new WorkflowError("toolong");
   if (material.transcript.length < 200) throw new WorkflowError("nocaptions", "captions are nearly empty");
   return material;

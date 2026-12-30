@@ -92,7 +92,12 @@ export type Claim = {
 };
 
 /** Title and channel are empty when YouTube could not be asked. */
-export type Source = { title: string; channel: string; url: string };
+export type Heard = { by: "gemini"; until: number };
+export type Source = {
+  title: string; channel: string; url: string;
+  /** Set when an AI made the transcript, with the last second it covers. Its names and numbers need a listen. */
+  heard?: Heard;
+};
 
 export type Result = {
   model: string;
@@ -111,12 +116,12 @@ export type Result = {
 /** A stretch of audio, in seconds, that could not be transcribed properly. */
 export type Gap = { from: number; to: number };
 
-export type Stage = "fetching" | "drafting";
+export type Stage = "fetching" | "listening" | "drafting";
 
 export type Event =
   | { type: "start"; count: number }
   /** Fetched captions, for the browser to keep so a later check does not need YouTube. */
-  | { type: "material"; transcript: string }
+  | { type: "material"; transcript: string; heard?: Heard }
   /** The outcome of a claim check. */
   | { type: "checked"; claims: Claim[] }
   | { type: "stage"; index: number; stage: Stage }
