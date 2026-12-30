@@ -127,9 +127,9 @@ RULES
 8. ${
     input.view
       ? "Include the client's view where it fits best, in the first person. Use only what they wrote above."
-      : `The client has not given a view. Do not write "I", "my" or "me" outside a quotation, and do not invent an opinion, memory, experience or reason for writing. A place for their view is added later, so do not mention that it is missing.`
+      : `The client has not given a view. Do not write "I", "my" or "me" (我, 我的, 我们) outside a quotation, and do not invent an opinion, memory, experience or reason for writing. A place for their view is added later, so do not mention that it is missing.`
   }
-9. Write an article that stands on its own, not a summary of a video. Do not go through the video in order, and do not write "in this video". Do not comment on these rules or on what you left out.
+9. The STRUCTURE above is for you: never print the names of its parts, such as "Intro:", "Next step:", 开头：, 本篇：. Write an article that stands on its own, not a summary of a video. Do not go through the video in order, and do not write "in this video". Do not comment on these rules or on what you left out.
 10. Write as a native speaker would. It must not read like a translation. Write numbers as figures even where the captions spell them out: 176.3, 29 minutes, $4, 30 cents, November 9.
 11. Length: ${lang.length}. If the transcript is too short to support that, write less instead of padding. Use 4 to 7 sections. Headings say something specific.
 12. Text may use Markdown paragraphs, **bold**, *italics*, lists and > quotes. No headings inside a body, no links, no images, no HTML.

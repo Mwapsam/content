@@ -1,5 +1,5 @@
 import "server-only";
-import { alike, keepsFigures } from "./alike";
+import { alike, keepsFigures, sameScript } from "./alike";
 import { completeJson } from "./nvidia";
 import { fixesPrompt, preparePrompt } from "./prompts";
 import { formatSegments, parseTranscript, toSeconds, type Segment } from "./transcript";
@@ -65,7 +65,7 @@ export async function prepare(model: string, material: Material, description: st
   const fixes = new Map<string, Prep["fixes"][number]>();
   for (const f of spread(found.flatMap((r) => r.fixes).map((f) => ({ ...f, sure: f.sure && alike(f.wrong, f.right) })), segments)) {
     // Only what is really there can be corrected. Two answers that differ mean nobody knows.
-    if (!raw.includes(f.wrong) || f.wrong === f.right || f.wrong.length < 3 || !keepsFigures(f)) continue;
+    if (!raw.includes(f.wrong) || f.wrong === f.right || f.wrong.length < 3 || !keepsFigures(f) || !sameScript(f)) continue;
     const other = fixes.get(f.wrong);
     fixes.set(f.wrong, other && other.right !== f.right ? { ...other, sure: false } : f);
   }

@@ -22,3 +22,7 @@ export function betterName(name: string, likely: string, basis: string, transcri
 const figures = (s: string) => (toFigures(s).match(/\d+(?:\.\d+)*/g) ?? []).join(" ");
 /** A correction may repair a word, never a number. Models "correct" product versions newer than they are back to the ones they know. */
 export const keepsFigures = (f: { wrong: string; right: string }) => figures(f.wrong) === figures(f.right);
+
+const latin = (s: string) => /\p{Script=Latin}/u.test(s);
+/** "وايمو" to "Waymo" is a translation, not something the captions misheard. */
+export const sameScript = (f: { wrong: string; right: string }) => latin(f.wrong) === latin(f.right);

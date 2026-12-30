@@ -12,7 +12,10 @@ const TELLING = new RegExp(
 /** What the post says about itself is not a claim about the video. */
 const ABOUT_POST = /\b(?:this|the) (?:post|article|section)\b|本文|这篇文章/i;
 
-const telling = (s: string) => (ABOUT_POST.test(s) ? [] : [...s.matchAll(TELLING)].map((m) => m[0].toLowerCase()));
+/** "If it says to see a doctor, ..." reports nothing. */
+const CONDITION = /\bif\b[^,.;]*,/gi;
+
+const telling = (s: string) => (ABOUT_POST.test(s) ? [] : [...s.replace(CONDITION, "").matchAll(TELLING)].map((m) => m[0].toLowerCase()));
 
 /** Whether a claim reports what somebody said, felt or thought. */
 export const reports = (s: string) => telling(s).length > 0;

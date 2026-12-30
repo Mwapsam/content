@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { betterName, keepsFigures } from "../lib/alike.ts";
+import { bestTrack, spokenLanguage } from "../lib/youtube.ts";
+import { betterName, keepsFigures, sameScript } from "../lib/alike.ts";
 import { toFigures } from "../lib/numbers.ts";
 import { hasRole, nameRoles, peopleIn, realName } from "../lib/roles.ts";
-import { addedLimits, creditsSource, healthAdvice, suggestion, whichOne } from "../lib/sentences.ts";
+import { addedLimits, creditsSource, healthAdvice, reports, suggestion, whichOne } from "../lib/sentences.ts";
 import { correct, passageAt, sourceText, verifyClaims } from "../lib/transcript.ts";
 
 // Made up, in the style of a news video with one presenter.
@@ -82,6 +83,22 @@ test("named sources and the writer's own suggestions are not flagged", () => {
   assert.equal(suggestion("Suggested step: if an AI says to see a doctor, do not argue"), true);
   assert.equal(suggestion("The presenter said that if you wait, prices fall"), false);
   assert.equal(whichOne("wrote an undo without telling the human", "it messaged the owner of that page"), undefined);
+});
+test("dubbed videos use the captions of the original sound", () => {
+  const asr = (languageCode) => ({ languageCode, kind: "asr" });
+  const audio = ["ja.10", "ar.10", "en.4", "fr-FR.10"].map((audioTrackId) => ({ audioTrackId }));
+  assert.equal(spokenLanguage(audio, 0), "en");
+  assert.equal(spokenLanguage([{ audioTrackId: "ar.10" }, { audioTrackId: "zh-CN.3" }], 1), "zh");
+  assert.equal(spokenLanguage([{}], 0), undefined);
+  assert.equal(bestTrack([asr("ar"), asr("en"), asr("zh")], "zh").languageCode, "zh");
+  assert.equal(bestTrack([asr("ar"), asr("en")]).languageCode, "en");
+  assert.equal(bestTrack([asr("ar"), asr("en"), { languageCode: "en-GB" }], "en").languageCode, "en-GB");
+  assert.equal(bestTrack([{ languageCode: "en" }, asr("fr")]).languageCode, "fr");
+});
+test("a translation is not a correction, and a condition is not a report", () => {
+  assert.deepEqual([["وايمو", "Waymo"], ["Whimo", "Waymo"]].map(([wrong, right]) => sameScript({ wrong, right })), [false, true]);
+  assert.equal(reports("If it says go see a doctor, do not talk it out of it."), false);
+  assert.equal(reports("She said that if it rains, they stay."), true);
 });
 test("health advice is always read by a person", () => {
   assert.equal(one({ claim: "Don't talk the chatbot out of it", quote: "If the first answer says go see a doctor" }).health, true);

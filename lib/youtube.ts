@@ -19,9 +19,20 @@ export type Material = { transcript: string; source: Source; prep?: Prep };
 const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const base = (code?: string) => code?.split("-")[0];
 
-/** Translated captions can be listed first. Automatic captions show which language is spoken, so start from those. */
-export function bestTrack<T extends Track>(tracks: T[]): T | undefined {
-  const auto = tracks.find((t) => t.kind === "asr");
+type AudioTrack = { audioTrackId?: string };
+/** The language people really speak in the video. YouTube dubs videos by itself, and marks the original sound with ".4" (a dub ends in ".10"). */
+export function spokenLanguage(audio: AudioTrack[] = [], usual?: number): string | undefined {
+  const original = audio.find((a) => a.audioTrackId?.endsWith(".4")) ?? (usual === undefined ? undefined : audio[usual]);
+  return base(original?.audioTrackId?.split(".")[0]);
+}
+
+/**
+ * Translated captions can be listed first. Automatic captions show which language is spoken, so start from those.
+ * A dubbed video has automatic captions for every dub, so there the original language decides.
+ */
+export function bestTrack<T extends Track>(tracks: T[], spoken?: string): T | undefined {
+  const autos = tracks.filter((t) => t.kind === "asr");
+  const auto = autos.find((t) => base(t.languageCode) === spoken) ?? (autos.length > 1 ? autos.find((t) => base(t.languageCode) === "en") : undefined) ?? autos[0];
   if (auto) return tracks.find((t) => t.kind !== "asr" && base(t.languageCode) === base(auto.languageCode)) ?? auto;
   return tracks.find((t) => base(t.languageCode) === "en") ?? tracks[0];
 }
@@ -49,7 +60,7 @@ async function fetchCaptions(id: string, signal: AbortSignal): Promise<Material>
     const list = data?.captions?.playerCaptionsTracklistRenderer;
     if (Array.isArray(list?.captionTracks) && list.captionTracks.length) {
       hasTracks = true;
-      list.captionTracks = [bestTrack(list.captionTracks)];
+      list.captionTracks = [bestTrack(list.captionTracks, spokenLanguage(list.audioTracks, list.defaultAudioTrackIndex))];
     }
     return Response.json(data);
   };
