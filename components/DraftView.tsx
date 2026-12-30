@@ -1,0 +1,232 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { postHtml, postMarkdown, toHtml } from "@/lib/markdown";
+import type { Lang, T } from "@/lib/text";
+import type { Claim, Draft, Result } from "@/lib/types";
+import { clock, Copy, Elapsed } from "./ui";
+
+type Props = {
+  t: T; lang: Lang; result: Result; original: Draft; videoId: string;
+  /** When the check began, or null when none is running. */
+  checkingSince: number | null;
+  tabs: React.ReactNode;
+  /** Why the last repeated check failed. */
+  checkError: string | null;
+  onCheck: () => void;
+  onStop: () => void;
+  onChange: (update: (r: Result) => Result) => void;
+};
+
+const flagged = (c: Claim) => c.status !== "supported";
+/** Browsers without field-sizing need a sensible height to start from. */
+const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
+
+export function DraftView({ t, lang, result, original, videoId, checkingSince, tabs, checkError, onCheck, onStop, onChange }: Props) {
+  const { draft, claims, checked, source, pick } = result;
+  const [editing, setEditing] = useState<number | null>(null);
+  const [playing, setPlaying] = useState<{ at: number; from: HTMLElement } | null>(null);
+  const last = useRef(-1);
+  const dock = useRef<HTMLDivElement>(null);
+
+  const edit = (f: (d: Draft) => Partial<Draft>) => onChange((r) => ({ ...r, draft: { ...r.draft, ...f(r.draft) } }));
+  const parts = [{ heading: null as string | null, body: draft.intro }, ...draft.sections];
+  const editPart = (n: number, d: { heading?: string; body?: string }) =>
+    edit((x) => (n === 0 ? { intro: d.body ?? x.intro } : { sections: x.sections.map((s, j) => (j === n - 1 ? { ...s, ...d } : s)) }));
+  const changed = (n: number) => {
+    if (n === 0) return draft.intro !== original.intro;
+    const [now, then] = [draft.sections[n - 1], original.sections[n - 1]];
+    return now.heading !== then?.heading || now.body !== then?.body;
+  };
+
+  const postLang = result.language === "zh" ? "zh-CN" : "en";
+  const tags = draft.tags.join(", ");
+  const whole = parts.map((p) => `${p.heading ?? ""} ${p.body}`).join(" ");
+  const length = result.language === "zh" ? (whole.match(/\p{Script=Han}/gu) ?? []).length : whole.split(/\s+/).filter((w) => /\w/.test(w)).length;
+
+  // In reading order, so the button walks down the page.
+  const open = claims.map((c, i) => ({ c, i })).filter(({ c }) => flagged(c) && !c.cleared).sort((a, b) => a.c.section - b.c.section || a.i - b.i);
+  const next = () => {
+    const at = open.findIndex(({ i }) => i === last.current);
+    const { i } = open[(at + 1) % open.length];
+    last.current = i;
+    const note = document.getElementById(`note-${i}`);
+    note?.scrollIntoView({ block: "center" });
+    note?.focus({ preventScroll: true });
+  };
+
+  const stopVideo = () => {
+    playing?.from.focus({ preventScroll: true });
+    setPlaying(null);
+  };
+  useEffect(() => {
+    if (playing) dock.current?.focus({ preventScroll: true });
+  }, [playing]);
+
+  const time = (c: Claim) =>
+    c.seconds !== null && (
+      <button type="button" className="time" aria-label={`${t.play} ${clock(c.seconds)}`} onClick={(e) => setPlaying({ at: c.seconds!, from: e.currentTarget })}>
+        {clock(c.seconds)}
+      </button>
+    );
+
+  const notes = (n: number) => {
+    const here = claims.map((c, i) => ({ c, i })).filter(({ c }) => c.section === n);
+    const bad = here.filter(({ c }) => flagged(c));
+    const good = here.filter(({ c }) => !flagged(c));
+    if (!here.length) return null;
+    return (
+      <aside className="notes" lang={lang === "zh" ? "zh-CN" : "en"}>
+        {changed(n) && <p className="hint">{t.edited}</p>}
+        {bad.map(({ c, i }) => (
+          <div key={i} id={`note-${i}`} tabIndex={-1} className="note" data-cleared={c.cleared || undefined}>
+            <p className="verdict"><strong>{t[c.status]}</strong>{time(c)}</p>
+            <p lang={postLang}>{c.claim}</p>
+            {c.quote && <blockquote>{c.quote}</blockquote>}
+            <button
+              type="button" className="textlink" aria-pressed={!!c.cleared}
+              onClick={() => onChange((r) => ({ ...r, claims: r.claims.map((x, j) => (j === i ? { ...x, cleared: !x.cleared } : x)) }))}
+            >
+              {c.cleared ? t.markedChecked : t.markChecked}
+            </button>
+          </div>
+        ))}
+        {good.length > 0 && (
+          <details className="found">
+            <summary>{good.length} {t.foundCount}</summary>
+            <ul>
+              {good.map(({ c, i }) => (
+                <li key={i}>
+                  <p lang={postLang}>{c.claim}</p>
+                  <blockquote>{time(c)}{c.quote}</blockquote>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </aside>
+    );
+  };
+
+  return (
+    <>
+      <div className="toolbar">
+        {tabs}
+        <div className="verification" role="status">
+          {checkingSince !== null ? (
+            <><span className="pulse" aria-hidden /><span>{t.checking}</span><Elapsed since={checkingSince} /></>
+          ) : checked && open.length > 0 ? (
+            <button type="button" className="button flag" onClick={next}>{open.length} {t.toCheck}</button>
+          ) : checked && claims.length > 0 ? (
+            <span className="clear">{t.allClear}</span>
+          ) : null}
+        </div>
+        {checkingSince !== null && <button type="button" className="textlink" onClick={onStop}>{t.stop}</button>}
+        {/* An edited post has outgrown its check. An unchecked one gets the button in the banner. */}
+        {checkingSince === null && checked && parts.some((_, n) => changed(n)) && <button type="button" className="textlink" onClick={onCheck}>{t.checkAgain}</button>}
+        <div className="copies">
+          <Copy value={postHtml(result)} label={t.copyHtml} t={t} />
+          <Copy primary value={postMarkdown(result)} label={t.copyMarkdown} t={t} />
+        </div>
+      </div>
+
+      <main className="workspace">
+        {checkingSince !== null && <p className="banner">{t.checkingNote}</p>}
+        {checkingSince === null && (!checked || checkError) && (
+          <div className="banner warn recheck">
+            <p role="status">{checkError ?? t.notChecked}</p>
+            <button type="button" className="button plain" onClick={onCheck}>{t.checkAgain}</button>
+          </div>
+        )}
+        {checked && !claims.length && <p className="banner warn">{t.noClaims}</p>}
+
+        <article className="sheet" lang={postLang}>
+          <div className="part">
+            <div className="copyblock">
+              <h1 className="sr">{draft.titles[pick]}</h1>
+              <textarea
+                className="title" rows={rowsFor(draft.titles[pick]) - 1} aria-label={t.titleLabel} value={draft.titles[pick]}
+                onChange={(e) => edit((d) => ({ titles: d.titles.map((x, j) => (j === pick ? e.target.value.replace(/\n/g, " ") : x)) }))}
+              />
+              {draft.titles.length > 1 && (
+                <div className="alternatives">
+                  <p lang={lang === "zh" ? "zh-CN" : "en"}>{t.otherTitles}</p>
+                  {draft.titles.map((title, i) => i !== pick && (
+                    <button key={i} type="button" title={t.useTitle} onClick={() => onChange((r) => ({ ...r, pick: i }))}>{title}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {parts.map((p, n) => (
+            <section key={n} className="part" data-editing={editing === n || undefined} aria-label={p.heading ?? t.introLabel}>
+              <div className="copyblock">
+                {editing === n ? (
+                  <div
+                    className="editor"
+                    onKeyDown={(e) => { if (e.key === "Escape") { setEditing(null); (e.currentTarget.parentElement?.querySelector(".pen") as HTMLElement | null)?.focus(); } }}
+                  >
+                    {p.heading !== null && <input type="text" className="h2" aria-label={t.heading} value={p.heading} onChange={(e) => editPart(n, { heading: e.target.value })} />}
+                    <textarea autoFocus aria-label={p.heading ?? t.introLabel} rows={rowsFor(p.body)} value={p.body} onChange={(e) => editPart(n, { body: e.target.value })} />
+                  </div>
+                ) : (
+                  // Clicking the text is a shortcut for the Edit button, which is what keyboards use.
+                  <div
+                    className="prose"
+                    onClick={(e) => { if (!(e.target as HTMLElement).closest("a") && getSelection()?.isCollapsed !== false) setEditing(n); }}
+                  >
+                    {p.heading !== null && <h2>{p.heading}</h2>}
+                    {/* toHtml escapes everything except the few tags it writes itself. */}
+                    <div dangerouslySetInnerHTML={{ __html: toHtml(p.body) }} />
+                  </div>
+                )}
+                <button
+                  type="button" className="pen" lang={lang === "zh" ? "zh-CN" : "en"}
+                  aria-label={`${editing === n ? t.done : t.edit}: ${p.heading ?? t.introLabel}`}
+                  onClick={() => setEditing(editing === n ? null : n)}
+                >
+                  {editing === n ? t.done : t.edit}
+                </button>
+              </div>
+              {notes(n)}
+            </section>
+          ))}
+
+          <div className="part">
+            <p className="credit copyblock">
+              <span lang={lang === "zh" ? "zh-CN" : "en"}>{t.source}</span>
+              <a href={source.url} target="_blank" rel="noreferrer">{source.title || source.url}</a>
+              {source.channel && <span>{source.channel}</span>}
+            </p>
+          </div>
+        </article>
+
+        <div className="extrasheet">
+          <div className="row">
+            <h2>{t.description}</h2>
+            <span className="hint">{draft.description.length} {t.characters}</span>
+            <Copy value={draft.description} label={t.copy} t={t} />
+          </div>
+          <textarea lang={postLang} aria-label={t.description} rows={rowsFor(draft.description)} value={draft.description} onChange={(e) => edit(() => ({ description: e.target.value }))} />
+          {tags && <div className="row"><h2>{t.tags}</h2><Copy value={tags} label={t.copy} t={t} /></div>}
+          {tags && <p lang={postLang}>{tags}</p>}
+          <p className="hint">{length.toLocaleString()} {t.words}. {t.showModel} {result.model}</p>
+        </div>
+      </main>
+
+      {playing && (
+        <div ref={dock} className="dock" role="region" aria-label={`${t.play} ${clock(playing.at)}`} tabIndex={-1} onKeyDown={(e) => { if (e.key === "Escape") stopVideo(); }}>
+          <iframe
+            key={playing.at} title={source.title || "YouTube"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?start=${playing.at}&autoplay=1&playsinline=1`}
+          />
+          <div>
+            <a href={`https://www.youtube.com/watch?v=${videoId}&t=${playing.at}s`} target="_blank" rel="noreferrer">{t.openYouTube}</a>
+            <button type="button" className="textlink" onClick={stopVideo}>{t.close}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,109 @@
+import { z } from "zod";
+
+export function youtubeId(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    const host = u.hostname.replace(/^(www\.|m\.)/, "");
+    let id: string | null = null;
+    if (host === "youtu.be") id = u.pathname.split("/")[1];
+    else if (host === "youtube.com")
+      id = u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1] ?? null;
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export const TRANSCRIPT_MIN = 200;
+export const TRANSCRIPT_MAX = 300_000;
+
+export const InputSchema = z.object({
+  clientId: z.string().max(60),
+  videoUrl: z.string().max(500).refine((v) => youtubeId(v) !== null),
+  language: z.enum(["en", "zh"]),
+  audience: z.string().trim().max(2000),
+  view: z.string().trim().max(3000),
+  /** Empty means: fetch the captions from YouTube. */
+  transcript: z.string().trim().max(TRANSCRIPT_MAX).refine((v) => !v || v.length >= TRANSCRIPT_MIN),
+});
+export type Input = z.infer<typeof InputSchema>;
+export type Language = Input["language"];
+
+export const DraftSchema = z.object({
+  titles: z.array(z.string().trim().min(1)).min(1).max(5),
+  description: z.string().trim().min(1),
+  intro: z.string().trim().min(1),
+  /** The last section is the conclusion. */
+  sections: z.array(z.object({ heading: z.string().trim().min(1), body: z.string().trim().min(1) })).min(3).max(8),
+  tags: z.array(z.string()).max(12),
+});
+export type Draft = z.infer<typeof DraftSchema>;
+
+/** A post sent back for another check. People edit posts, so parts may be empty here. */
+export const CheckInputSchema = InputSchema.extend({
+  model: z.string().max(200),
+  source: z.object({ title: z.string().max(500), channel: z.string().max(500), url: z.string().max(500) }),
+  draft: z.object({
+    intro: z.string().max(50_000),
+    sections: z.array(z.object({ heading: z.string().max(1000), body: z.string().max(50_000) })).max(8),
+  }),
+});
+export type CheckInput = z.infer<typeof CheckInputSchema>;
+
+/** Section 0 is the intro, so a draft with 5 sections allows 0 to 5. */
+export const claimsSchema = (sections: number) =>
+  z.object({
+    claims: z
+      .array(
+        z.object({
+          section: z.coerce.number().int().min(0).max(sections),
+          claim: z.string().min(1),
+          supported: z.boolean(),
+          quote: z.string().nullish().transform((q) => q ?? ""),
+        }),
+      )
+      .max(80),
+  });
+export type RawClaim = z.infer<ReturnType<typeof claimsSchema>>["claims"][number];
+
+/** supported: the model says so AND its quote really is in the transcript. */
+export type Claim = {
+  section: number;
+  claim: string;
+  quote: string;
+  status: "supported" | "unverified" | "unsupported";
+  seconds: number | null;
+  /** Set in the browser when a person has looked at a flagged claim. */
+  cleared?: boolean;
+};
+
+/** Title and channel are empty when YouTube could not be asked. */
+export type Source = { title: string; channel: string; url: string };
+
+export type Result = {
+  model: string;
+  language: Language;
+  source: Source;
+  draft: Draft;
+  /** Which of draft.titles heads the post. */
+  pick: number;
+  claims: Claim[];
+  /** False when the check itself failed, so nobody mistakes silence for a pass. */
+  checked: boolean;
+};
+
+export type Stage = "fetching" | "drafting";
+
+export type Event =
+  | { type: "start"; count: number }
+  /** Fetched captions, for the browser to keep so a later check does not need YouTube. */
+  | { type: "material"; transcript: string }
+  /** The outcome of a repeated check. */
+  | { type: "checked"; claims: Claim[] }
+  | { type: "stage"; index: number; stage: Stage }
+  /** The draft is ready to read; its claims are still being checked. */
+  | { type: "draft"; index: number; result: Result }
+  | { type: "result"; index: number; result: Result }
+  | { type: "failed"; index: number; code: string }
+  | { type: "ping" }
+  | { type: "done" };

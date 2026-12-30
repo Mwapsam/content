@@ -1,0 +1,113 @@
+import "server-only";
+import type { z } from "zod";
+import { fetchRetry } from "./retry";
+
+export class WorkflowError extends Error {
+  constructor(
+    public code:
+      | "busy" | "key" | "model" | "format" | "upstream" | "config"
+      | "nocaptions" | "unavailable" | "blocked" | "network" | "toolong",
+    detail?: string,
+  ) {
+    super(detail ?? code);
+  }
+}
+
+type Message = { role: "user" | "assistant"; content: string };
+
+/** A reply that is cut off part way cannot be resumed, so ask again from the start. */
+async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal) {
+  for (let n = 1; ; n++) {
+    const body = await request(model, messages, thinking, signal);
+    try {
+      return await readStream(body);
+    } catch (e) {
+      signal.throwIfAborted();
+      // A dropped connection is a TypeError. Anything else is an answer, not a network fault.
+      if (!(e instanceof TypeError) || n === 3) throw e;
+      console.warn(`[network] ${model}: reply cut off, attempt ${n} of 3`);
+    }
+  }
+}
+
+async function request(model: string, messages: Message[], thinking: boolean, signal: AbortSignal) {
+  const key = process.env.NVIDIA_API_KEY;
+  if (!key) throw new WorkflowError("config", "NVIDIA_API_KEY is not set");
+  const base = (process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
+
+  const res = await fetchRetry(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify({
+      model,
+      messages,
+      stream: true,
+      temperature: 1.0,
+      top_p: 0.95,
+      max_tokens: 16_000,
+      chat_template_kwargs: { enable_thinking: thinking },
+    }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const detail = `${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`;
+    if (res.status === 429) throw new WorkflowError("busy", detail);
+    if (res.status === 401 || res.status === 403) throw new WorkflowError("key", detail);
+    if (res.status === 404) throw new WorkflowError("model", detail);
+    throw new WorkflowError("upstream", detail);
+  }
+  return res.body;
+}
+
+/** Streaming keeps long drafts from hitting a gateway timeout. Returns the full text. */
+async function readStream(body: ReadableStream<Uint8Array>) {
+  let text = "";
+  let buffer = "";
+  const take = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    const data = line.slice(5).trim();
+    if (!data || data === "[DONE]") return;
+    const chunk = JSON.parse(data);
+    if (chunk.error) throw new WorkflowError("upstream", JSON.stringify(chunk.error).slice(0, 300));
+    text += chunk.choices?.[0]?.delta?.content ?? "";
+  };
+  const decoder = new TextDecoder();
+  for await (const part of body as unknown as AsyncIterable<Uint8Array>) {
+    buffer += decoder.decode(part, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop()!;
+    lines.forEach(take);
+  }
+  take(buffer);
+  return text;
+}
+
+function parse<S extends z.ZodType>(text: string, schema: S): z.infer<S> {
+  const body = text.replace(/^[\s\S]*<\/think>/, "");
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("no JSON object in the reply");
+  return schema.parse(JSON.parse(body.slice(start, end + 1)));
+}
+
+export async function completeJson<S extends z.ZodType>(
+  model: string,
+  prompt: string,
+  schema: S,
+  opts: { thinking: boolean; signal: AbortSignal },
+): Promise<z.infer<S>> {
+  const messages: Message[] = [{ role: "user", content: prompt }];
+  for (let attempt = 0; ; attempt++) {
+    const text = await complete(model, messages, opts.thinking, opts.signal);
+    try {
+      return parse(text, schema);
+    } catch (e) {
+      const why = e instanceof Error ? e.message.slice(0, 500) : "invalid";
+      if (attempt === 1) throw new WorkflowError("format", why);
+      messages.push(
+        { role: "assistant", content: text || "(empty)" },
+        { role: "user", content: `That was not valid. Problem: ${why}\nSend the complete corrected JSON only.` },
+      );
+    }
+  }
+}
