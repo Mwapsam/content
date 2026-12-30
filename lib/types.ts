@@ -133,7 +133,7 @@ export const CheckSchema = z.object({
 /** Names that may be wrong although the transcript has them. */
 export const DoubtsSchema = z.object({ doubts: z.array(z.object({ name: z.string(), wrong: z.boolean(), likely: words, why: words })).max(60) });
 
-export const ReviewSchema = z.object({ verdicts: z.array(z.object({ n: z.coerce.number(), misleads: z.boolean(), why: words })).max(150) });
+export const ReviewSchema = z.object({ verdicts: z.array(z.object({ n: z.coerce.number(), misleads: z.boolean(), why: words, quote: words })).max(150) });
 
 export type RawClaim = {
   section: number; claim: string; supported: boolean; quote: string;
@@ -141,7 +141,7 @@ export type RawClaim = {
   opinion?: boolean;
   /** The checker left this out twice. */
   skipped?: boolean;
-  problem?: string; speaker?: string; secondhand?: boolean; names?: string[]; doubt?: string;
+  problem?: string; speaker?: string; secondhand?: boolean; names?: string[]; doubt?: string; omitted?: string;
 };
 
 /**
@@ -169,6 +169,8 @@ export type Claim = {
   names?: { text: string; written: boolean }[];
   /** Why a name or figure looks wrong. */
   doubt?: string;
+  /** What the speaker says right after the quote, when it changes the meaning and the post leaves it out. */
+  omitted?: string;
   /** Set in the browser when a person has looked at a flagged claim. */
   cleared?: boolean;
 };

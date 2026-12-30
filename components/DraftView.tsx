@@ -23,7 +23,8 @@ type Props = {
   onChange: (update: (r: Result) => Result) => void;
 };
 
-const flagged = (c: Claim) => (c.status !== "supported" && c.status !== "opinion") || !!c.secondhand || !!c.order || !!c.doubt || !!c.from;
+/** What a person has to look at. A supported claim still counts when anything about it is in doubt. */
+const flagged = (c: Claim) => (c.status !== "supported" && c.status !== "opinion") || !!c.secondhand || !!c.order || !!c.doubt || !!c.from || !!c.omitted || (c.status !== "opinion" && !!c.problem);
 /** Browsers without field-sizing need a sensible height to start from. */
 const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
 
@@ -80,6 +81,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
   const labels = (c: Claim) => [
     c.status !== "supported" && t[c.status],
     c.from && (c.from === "host" ? t.fromHost : t.fromPromo),
+    c.omitted && t.omitted,
     c.secondhand && t.secondhand,
     c.order && t.order.replace("{at}", clock(c.seconds ?? 0)).replace("{end}", clock(c.order)),
     c.doubt && t.doubt,
@@ -104,7 +106,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
     const names = here.flatMap(({ c, i }) => (c.names ?? []).filter((x, j, all) => all.findIndex((y) => y.text === x.text) === j && firstUse.get(x.text) === i).map((x) => ({ ...x, c })));
     if (!here.length) return null;
     return (
-      <aside className="notes" lang={lang === "zh" ? "zh-CN" : "en"}>
+      <aside className="notes notranslate" translate="no" lang={lang === "zh" ? "zh-CN" : "en"}>
         {changed(n) && <p className="hint">{t.edited}</p>}
         {bad.map(({ c, i }) => (
           <div key={i} id={`note-${i}`} tabIndex={-1} className="note" data-cleared={c.cleared || undefined}>
@@ -112,6 +114,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
             <p lang={postLang}>{c.claim}</p>
             {[c.problem, c.doubt].filter(Boolean).map((why) => <p key={why} lang={postLang} className="why">{why}</p>)}
             {c.quote && <blockquote>{c.quote}</blockquote>}
+            {c.omitted && <><p className="hint">{t.goesOn}</p><blockquote>{c.omitted}</blockquote></>}
             {c.quote && c.speaker && <p className="hint">{t.speaker} {c.speaker}</p>}
             <button
               type="button" className="textlink" aria-pressed={!!c.cleared}
@@ -144,7 +147,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
         {opinions.length > 0 && (
           <details className="found">
             <summary>{opinions.length} {t.opinionCount}</summary>
-            <ul>{opinions.map(({ c, i }) => <li key={i} lang={postLang}>{c.claim}</li>)}</ul>
+            <ul>{opinions.map(({ c, i }) => <li key={i} lang={postLang}>{c.claim}{c.problem && <p className="why">{c.problem}</p>}</li>)}</ul>
           </details>
         )}
       </aside>
@@ -173,7 +176,8 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
         </div>
       </div>
 
-      <main className="workspace">
+      {/* Google Translate rewrites the page: it cut paragraphs short, and React cannot update text it has replaced. */}
+      <main className="workspace notranslate" translate="no">
         {blocked && <p id="copy-blocked" className="banner">{gap ? t.gapNote : t.copyBlocked}</p>}
         {checkingSince !== null && <p className="banner">{t.checkingNote}</p>}
         {checkingSince === null && (!checked || checkError) && (
@@ -191,7 +195,7 @@ export function DraftView({ t, lang, result, original, written, fixes, videoId, 
         {source.heard && <p className="banner warn">{t.heardNote.replace("{until}", clock(source.heard.until))}</p>}
         {checked && !claims.length && <p className="banner warn">{t.noClaims}</p>}
 
-        <article className="sheet" lang={postLang}>
+        <article className="sheet notranslate" translate="no" lang={postLang}>
           <div className="part">
             <div className="copyblock">
               <h1 className="sr">{draft.titles[pick]}</h1>

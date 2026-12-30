@@ -42,3 +42,14 @@ export function leftOut(sentence: Sentence, claims: { claim: string; opinion?: b
     return i < 0;
   });
 }
+
+/** Words that may take back or limit what was just said. The reviewer decides whether they do. */
+export const TURNS = /\b(?:but|however|although|though|unless|except|unfortunately|sadly|until|never|failed|no longer|wrong|stopped|(?:did|does|do|was|were|is|has|have)(?:n['’]t| not))\b|但|然而|不过|可惜|没有|失败/i;
+/** Plain failure, which no fair post leaves out. */
+const FAILED = /\b(?:did|does|do|has|have)(?:n['’]t| not) (?:\w+ )?(?:work|happen|last|succeed)\w*(?! (?:\w+ )?(?:for (?:a|some)|at first|initially|right away|immediately|yet|until))|\bfailed\b|\bfell (?:apart|through)\b|\bno longer\b|\bnot any ?more\b|\bturned out (?:to be )?wrong\b|没(?:有)?成功|失败/i;
+const NEGATIVE = /\b(?:not|never|no|without|fail\w*|unsuccessful\w*|struggl\w*|setbacks?|wrong|collapsed?)\b|n['’]t\b|没|未|不|失败|受挫/i;
+
+/** Whether the very next sentence says it failed, and the post says nothing of the kind here. */
+export function hidesFailure(after: string, post: string): boolean {
+  return FAILED.test(after.match(/^[^.!?。！？]*[.!?。！？]?/)![0]) && !NEGATIVE.test(post);
+}

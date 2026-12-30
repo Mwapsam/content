@@ -79,7 +79,9 @@ export async function prepare(model: string, material: Material, description: st
   return {
     host: common(replies.map((r) => r.host)),
     guest: common(replies.map((r) => r.guest)),
-    turns: replies.flatMap((r) => r.turns).filter((t) => /^(?:\d+:)?\d+:\d{2}$/.test(t.at)).map(({ at, words, who }) => ({ seconds: toSeconds(at), words, who })).sort((a, b) => a.seconds - b.seconds),
+    // Later parts also see how the video begins, and tend to label it again.
+    turns: replies.flatMap((r, i) => r.turns.filter((t) => /^(?:\d+:)?\d+:\d{2}$/.test(t.at)).map(({ at, words, who }) => ({ seconds: toSeconds(at), words, who }))
+      .filter((t) => t.seconds >= (parseTranscript(parts[i])[0]?.seconds ?? 0))).sort((a, b) => a.seconds - b.seconds),
     fixes: [...fixes.values()].slice(0, 200),
   };
 }

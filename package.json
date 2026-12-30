@@ -9,7 +9,7 @@
     "mock": "node scripts/mock-nvidia.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --experimental-transform-types --import ./tests/hooks.mjs --test tests/*.test.mjs",
-    "test:browser": "node tests/intro.browser.mjs"
+    "test:browser": "node --no-warnings --experimental-transform-types --import ./tests/hooks.mjs tests/intro.browser.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

@@ -1,10 +1,12 @@
 // Edits an intro in a real browser, reloads, and checks that the whole paragraph is still there.
+// Also checks what the page shows for each kind of claim, and that copying gives the saved text even after the page was rewritten.
 // Needs Chrome or Edge, and a finished "npm run build". Uses its own browser profile, so saved posts are not touched.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+import { postHtml, postMarkdown } from "../lib/markdown.ts";
 
 const exe = [
   process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -47,6 +49,47 @@ try {
 
   await open();
   await run(`localStorage.clear(); localStorage["studio-post:t"] = ${JSON.stringify(JSON.stringify(post))}; localStorage["studio-v2"] = '{"lang":"en","current":"t"}'`);
+  const claim = (o) => ({ section: 1, claim: "A claim", quote: "a quote", status: "supported", seconds: 5, ...o });
+  const checked = { ...post, id: "c", slots: [{ ...post.slots[0], result: { ...post.slots[0].result, checked: true, claims: [
+    claim({ claim: "Fine" }), claim({ claim: "San Jose", doubt: "Another name elsewhere" }), claim({ claim: "Host advice", secondhand: true }),
+    claim({ claim: "Problem", status: "mismatch", problem: "He says the opposite" }), claim({ claim: "Old", problem: "Saved by an older version" }),
+    claim({ claim: "Washington", omitted: "It didn't work out either." }), claim({ claim: "Advice", status: "opinion", quote: "", seconds: null }),
+  ] } }] };
+  const show = (id, p) => run(`localStorage["studio-post:${id}"] = ${JSON.stringify(JSON.stringify(p))}; localStorage["studio-v2"] = '{"lang":"en","current":"${id}"}'`);
+  for (const language of ["en", "zh"]) {
+    await show("c", { ...checked, slots: checked.slots.map((s) => ({ ...s, result: { ...s.result, language } })) });
+    await open();
+    const page = await run(`({
+      count: document.querySelector(".button.flag").textContent, notes: [...document.querySelectorAll(".note")].map((n) => n.textContent),
+      opinions: [...document.querySelectorAll("details.found")].filter((d) => d.textContent.includes("Advice")).map((d) => d.open),
+      meta: document.querySelector('meta[name="google"]')?.content, lang: document.querySelector("article").lang,
+      guarded: ["article", ".notes"].every((s) => { const e = document.querySelector(s); return e.getAttribute("translate") === "no" && e.classList.contains("notranslate"); }),
+    })`);
+    assert.equal(page.count, "5 to check", "doubtful claims count, the opinion does not");
+    assert.equal(page.notes.length, 5);
+    for (const text of ["Another name elsewhere", "Second-hand quote", "He says the opposite", "Saved by an older version", "It didn't work out either."]) assert(page.notes.some((n) => n.includes(text)), text);
+    assert.deepEqual(page.opinions, [false], "opinions are in a closed list of their own");
+    assert.deepEqual([page.meta, page.lang, page.guarded], ["notranslate", language === "zh" ? "zh-CN" : "en", true]);
+
+    // What Google Translate does to a page, forced past the notranslate marks.
+    await run(`(() => {
+      window.copied = []; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (s) => void window.copied.push(s), write: async (items) => { for (const i of items) for (const t of i.types) window.copied.push(await (await i.getType(t)).text()); } } });
+      document.documentElement.classList.add("translated-ltr");
+      const walk = document.createTreeWalker(document.querySelector("article"), NodeFilter.SHOW_TEXT), all = [];
+      while (walk.nextNode()) if (walk.currentNode.data.trim()) all.push(walk.currentNode);
+      for (const t of all) { const f = document.createElement("font"); f.textContent = "TRANSLATED"; t.replaceWith(f); }
+      document.querySelectorAll(".copies button").forEach((b) => b.click());
+    })()`);
+    await sleep(200);
+    const { result } = JSON.parse(await run(`localStorage["studio-post:c"]`)).slots[0];
+    const copied = await run("window.copied");
+    assert(copied.includes(postHtml(result)), "Copy HTML gives the saved text");
+    assert(copied.includes(postMarkdown(result)), "Copy Markdown gives the saved text");
+    assert(!copied.join().includes("TRANSLATED") && postMarkdown(result).includes(INTRO));
+  }
+  console.log("ok: claims, translation guard and copying");
+  await show("t", post);
+
   for (const width of [1360, 320]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: width < 600 });
     await open();

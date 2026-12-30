@@ -3,9 +3,9 @@ import { z } from "zod";
 import { getClient, type Client } from "@/clients";
 import { completeJson, WorkflowError } from "./nvidia";
 import { wait } from "./retry";
-import { leftOut, reports, sentencesOf, type Sentence } from "./sentences";
+import { hidesFailure, leftOut, reports, sentencesOf, TURNS, type Sentence } from "./sentences";
 import { checkPrompt, draftPrompt, namesPrompt, notesPrompt, reviewPrompt } from "./prompts";
-import { verifyClaims } from "./transcript";
+import { echoes, indexTranscript, verifyClaims } from "./transcript";
 import { CheckSchema, claimsSchema, DoubtsSchema, DraftSchema, NotesSchema, ReviewSchema, VIEW_GAP, type CheckInput, type Draft, type Event, type Input, type RawClaim, type Result } from "./types";
 import { alike, prepare } from "./prepare";
 import { describeVideo, getMaterial, type Material } from "./youtube";
@@ -45,6 +45,8 @@ async function checkClaims(
   const stop = new AbortController();
   const either = AbortSignal.any([signal, stop.signal]);
 
+  const find = indexTranscript(material.transcript, material.prep);
+
   const ask = async (sentences: Sentence[], missed?: Map<string, string[]>) => {
     for (let n = 1; ; n++) {
       try {
@@ -83,17 +85,33 @@ async function checkClaims(
         if (claims?.length && leftOut(s, claims).length <= missed.get(s.id)!.length) found.set(s.id, claims);
       }
     }
-    const flagged = [...found.values()].flat().filter((c) => !c.opinion && (!c.supported || c.problem));
+    // The post's own words are no evidence. The reviewer looks for a real passage instead.
+    for (const c of [...found.values()].flat()) if (c.quote && !find(c.quote).found && echoes(c.claim, c.quote)) Object.assign(c, { quote: "", supported: false });
+    // A true quote can still mislead when the next sentence takes it back.
+    const cutShort = new Map<RawClaim, { after: string; post: string }>();
+    sentences.forEach((s, i) => {
+      const post = sentences.slice(i, i + 3).filter((x) => x.section === s.section).map((x) => x.text).join(" ");
+      for (const c of found.get(s.id)!) {
+        const { after } = find(c.quote);
+        if (c.opinion || !after || !TURNS.test(after)) continue;
+        if (hidesFailure(after, post)) c.omitted = after;
+        if (c.supported && !c.problem) cutShort.set(c, { after, post });
+      }
+    });
+    const flagged = [...found.values()].flat().filter((c) => !c.opinion && (!c.supported || c.problem || cutShort.has(c)));
     if (flagged.length) {
       // Without a second look, every flag stays.
-      const { verdicts } = await completeJson(checker, reviewPrompt(flagged, input, material), ReviewSchema, { thinking: false, signal: either, temperature: 0.2, max_tokens: 6000 }).catch((e) => {
+      const { verdicts } = await completeJson(checker, reviewPrompt(flagged.map((c) => ({ ...c, ...cutShort.get(c) })), input, material), ReviewSchema, { thinking: false, signal: either, temperature: 0.2, max_tokens: 6000 }).catch((e) => {
         either.throwIfAborted();
         console.warn(`[check] review: ${String(e).slice(0, 200)}`);
         return { verdicts: [] };
       });
-      for (const { n, misleads, why } of verdicts) {
+      for (const { n, misleads, why, quote } of verdicts) {
         const c = flagged[n - 1];
-        if (c) Object.assign(c, misleads ? { supported: false, problem: why || c.problem } : { supported: true, problem: "" });
+        if (!c) continue;
+        if (!c.quote && quote && find(quote).found) c.quote = quote;
+        if (misleads && cutShort.has(c)) c.omitted = cutShort.get(c)!.after;
+        Object.assign(c, misleads ? { supported: false, problem: why || c.problem } : { supported: true, problem: "" });
       }
     }
     const still = gaps();
@@ -120,7 +138,7 @@ async function checkClaims(
       // A name that was just corrected in the captions is right, whatever the captions say.
       const settled = material.prep?.fixes.some((f) => f.sure && name.includes(f.right));
       const misheard = alike(name, likely) && !material.transcript.includes(name) && material.transcript.includes(likely);
-      if (!wrong || !likely || settled || misheard || same(name, likely)) continue;
+      if (!wrong || !likely || settled || misheard || same(name, likely) || likely.includes(name)) continue;
       const first = claims.find((c) => c.names?.includes(name) && c.claim.includes(name));
       if (first) first.doubt = [first.doubt, `${name} → ${likely}? ${why}`].filter(Boolean).join(" ");
     }

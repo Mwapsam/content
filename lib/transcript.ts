@@ -70,7 +70,40 @@ export function parseTranscript(transcript: string): Segment[] {
 }
 
 type Who = Prep["turns"][number]["who"];
-type Piece = Segment & { who?: Who };
+/** recap: the host sums up what the guest said, so these are not the guest's own words. */
+type Piece = Segment & { who?: Who; recap?: boolean };
+
+const wordsOf = (s: string) => s.split(/\s+/).map(norm).filter(Boolean);
+const sentencesIn = (s: string) => s.match(/[^.!?。！？]+[.!?。！？]*\s*/g) ?? [s];
+
+/** Many videos open with clips from later on. The later passage has the questions and answers around it, so its speaker is the one to trust. */
+const CLIPS_UNTIL = 60;
+function labelClips(pieces: Piece[]): Piece[] {
+  const later: { word: string; who?: Who; seconds: number }[] = pieces.flatMap((p) => wordsOf(p.text).map((word) => ({ word, who: p.who, seconds: p.seconds ?? 0 })));
+  const speakerOf = (sentence: string, seconds: number): Who | undefined => {
+    const words = wordsOf(sentence);
+    let best = { run: 0, who: undefined as Who | undefined };
+    for (let i = 0; i < words.length; i++) {
+      for (let k = 0; k < later.length; k++) {
+        if (later[k].seconds < seconds + 30 || later[k].word !== words[i] || later[k].who === "promo") continue;
+        let run = 1;
+        while (i + run < words.length && later[k + run]?.word === words[i + run] && later[k + run].who === later[k].who) run++;
+        if (run > best.run) best = { run, who: later[k].who };
+      }
+    }
+    return best.run >= 4 && best.run >= words.length * 0.6 ? best.who : undefined;
+  };
+  return pieces.flatMap((p) => {
+    if (p.seconds === null || p.seconds >= CLIPS_UNTIL) return [p];
+    const cut: Piece[] = [];
+    for (const text of sentencesIn(p.text)) {
+      const who = speakerOf(text, p.seconds) ?? p.who;
+      if (cut.length && cut.at(-1)!.who === who) cut.at(-1)!.text += text;
+      else cut.push({ ...p, text, who });
+    }
+    return cut.map((c) => ({ ...c, text: c.text.trim() }));
+  });
+}
 
 /** The transcript cut where the speaker changes. Nothing is left out or corrected yet. */
 export function speakerPieces(transcript: string, prep?: Prep): Piece[] {
@@ -92,7 +125,17 @@ export function speakerPieces(transcript: string, prep?: Prep): Piece[] {
     }
     if (rest.trim()) pieces.push({ ...s, text: rest.trim(), who });
   });
-  return pieces;
+  // "What do you see? I have one regret." [next line, GUEST] The model often marks an answer one line late.
+  const answered = pieces.flatMap((p, i): Piece[] => {
+    const next = pieces[i + 1];
+    const asked = p.text.lastIndexOf("?") + 1;
+    if (p.who !== "host" || next?.who !== "guest" || next.seconds === p.seconds || !asked || !p.text.slice(asked).trim()) return [p];
+    return [{ ...p, text: p.text.slice(0, asked) }, { ...p, text: p.text.slice(asked).trim(), who: "guest" }];
+  });
+  // Nobody says "Sebastian said" about themselves.
+  const names = prep.guest.split(/\s+/).filter((n) => n.length > 2).map(escaped).join("|");
+  const recap = names ? new RegExp(`\\b(?:${names}) (?:just |also |already )?(?:said|says|told|mentioned|explained|shared)\\b`, "i") : null;
+  return labelClips(answered).map((p) => (recap?.test(correct(p.text, prep)) ? { ...p, who: p.who === "guest" ? "host" : p.who, recap: true } : p));
 }
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -122,36 +165,58 @@ export function indexTranscript(transcript: string, prep?: Prep) {
   };
 }
 
-type Hit = { found: boolean; seconds: number | null; who?: Who; reported?: boolean };
+/** after: the rest of the sentence and the next two, by the same speaker. */
+type Hit = { found: boolean; seconds: number | null; who?: Who; reported?: boolean; after?: string };
 function indexPieces(pieces: Piece[]) {
   let text = "";
-  const marks: { at: number; seconds: number | null; who?: Who }[] = [];
+  const marks: { at: number; seconds: number | null; who?: Who; recap?: boolean }[] = [];
+  const words: { at: number; word: string; who?: Who }[] = [];
   for (const s of pieces) {
-    marks.push({ at: text.length, seconds: s.seconds, who: s.who });
-    text += norm(s.text);
+    marks.push({ at: text.length, seconds: s.seconds, who: s.who, recap: s.recap });
+    for (const word of s.text.split(/\s+/)) {
+      words.push({ at: text.length, word, who: s.who });
+      text += norm(word);
+    }
   }
+  const following = (end: number, who?: Who): string => {
+    const from = words.findIndex((w) => w.at >= end);
+    if (from < 1) return "";
+    const ends = (w: string) => /[.!?。！？]["”’)]*$/.test(w);
+    let left = ends(words[from - 1].word) ? 2 : 3;
+    const out: string[] = [];
+    for (let i = from; i < words.length && out.length < 60 && left > 0 && words[i].who === who; i++) {
+      out.push(words[i].word);
+      if (ends(words[i].word)) left--;
+    }
+    return decodeEntities(out.join(" "));
+  };
 
-  /** Where the pieces begin, if all of them are there in this order. Neighbouring pieces are tried together first. */
-  const inOrder = (pieces: string[], from: number): number => {
+  /** Where the pieces begin and end, if all of them are there in this order. Neighbouring pieces are tried together first. */
+  const inOrder = (pieces: string[], from: number): [number, number] | null => {
     for (let n = pieces.length; n > 0; n--) {
       const run = pieces.slice(0, n).join("");
-      if (run.length < 12) return -1; // Too short to prove anything.
+      if (run.length < 12) return null; // Too short to prove anything.
       const at = text.indexOf(run, from);
-      if (at >= 0 && (n === pieces.length || inOrder(pieces.slice(n), at + run.length) >= 0)) return at;
+      if (at < 0) continue;
+      if (n === pieces.length) return [at, at + run.length];
+      const rest = inOrder(pieces.slice(n), at + run.length);
+      if (rest) return [at, rest[1]];
     }
-    return -1;
+    return null;
   };
 
   return (quote: string): Hit => {
     const said = parseTranscript(quote).map((s) => s.text).join(" ");
     const whole = norm(said);
-    let at = whole.length >= 6 ? text.indexOf(whole) : -1;
-    if (at < 0) at = inOrder(said.split(/\.{3}|[….!?。！？]/).map(norm).filter(Boolean), 0);
-    if (at < 0) return { found: false, seconds: null };
+    const direct = whole.length >= 6 ? text.indexOf(whole) : -1;
+    const place = direct >= 0 ? [direct, direct + whole.length] : inOrder(said.split(/\.{3}|[….!?。！？]/).map(norm).filter(Boolean), 0);
+    if (!place) return { found: false, seconds: null };
+    const [at, end] = place;
     // Right after "he said", it is somebody else repeating the words.
-    const reported = /(?:he|she|they)(?:said|says|toldme|toldus)$/.test(text.slice(Math.max(0, at - 14), at)) || /^\W*(?:and )?(?:he|she|they) (?:said|says|told (?:me|us))\b/i.test(said);
     const mark = marks.findLast((m) => m.at <= at);
-    return { found: true, seconds: mark?.seconds ?? null, ...(mark?.who && { who: mark.who }), ...(reported && { reported }) };
+    const reported = !!mark?.recap || /(?:he|she|they)(?:said|says|toldme|toldus)$/.test(text.slice(Math.max(0, at - 14), at)) || /^\W*(?:[Aa]nd )?(?:[Hh]e|[Ss]he|[Tt]hey|\p{Lu}\w+) (?:said|says|told (?:me|us))\b/u.test(said);
+    const after = following(end, mark?.who);
+    return { found: true, seconds: mark?.seconds ?? null, ...(after && { after }), ...(mark?.who && { who: mark.who }), ...(reported && { reported }) };
   };
 }
 
@@ -185,6 +250,14 @@ export function swapped(claim: string, quote: string): string[] {
 }
 const HOST = /\b(?:host|interviewer|ask(?:s|ed))\b|主持人|提问|问道/i;
 
+const units = (s: string) => s.toLowerCase().match(/\p{Script=Han}|[^\P{L}\p{Script=Han}]+|\p{N}+/gu) ?? [];
+/** A "quote" made of the claim's own words proves nothing. Only asked about quotes that are not in the transcript. */
+export function echoes(claim: string, quote: string): boolean {
+  const own = new Set(units(claim));
+  const words = units(quote);
+  return words.length > 0 && words.filter((w) => own.has(w)).length >= words.length * 0.8;
+}
+
 const FIGURE = /[$€£¥]?\d(?:[\d,.]*\d)?%?/g;
 const digits = (s: string) => s.replace(/[^\d.]/g, "");
 
@@ -196,9 +269,10 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
   const letters = norm(all);
   const figures = new Set([...all.matchAll(FIGURE)].map((m) => digits(m[0])));
   const end = segments.at(-1)?.seconds ?? 0;
-  return raw.map(({ section, claim, supported, quote, opinion, skipped, problem, speaker, secondhand, names = [], doubt }): Claim => {
+  return raw.map(({ section, claim, supported, quote, opinion, skipped, problem, speaker, secondhand, names = [], doubt, omitted }): Claim => {
     if (skipped || opinion) return { section, claim, quote: "", status: skipped ? "unchecked" : "opinion", seconds: null };
     const hit = find(quote);
+    if (!hit.found && echoes(claim, quote)) quote = "";
     // One founder cannot be the only one when the video says "co-founded".
     const sole = /\b(?:sole|only|single) founder of ((?:\p{Lu}\w*\s?)+)/u.exec(claim)?.[1].trim();
     const shared = sole && letters.includes(norm(`co-founded ${sole}`)) ? [`sole founder → co-founded ${sole}`] : [];
@@ -207,9 +281,10 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
     const status = agrees ? (hit.found ? "supported" : "unverified") : hit.found ? "mismatch" : "unsupported";
     const at = hit.seconds;
     const misplaced = at !== null && end > 0 && ((ENDING.test(claim) && at < end * 0.85) || (OPENING.test(claim) && at > end * 0.15));
-    const byHost = hit.who === "host" && reports(claim) && !HOST.test(claim) && !(prep?.host && claim.includes(prep.host.split(" ")[0]));
-    const from = hit.who === "promo" ? "promo" as const : byHost ? "host" as const : undefined;
+    // Without labels, which take a request of their own, the checker's word is the next best.
     const who = hit.who ?? speaker?.toLowerCase();
+    const byHost = who === "host" && reports(claim) && !HOST.test(claim) && !(prep?.host && claim.includes(prep.host.split(" ")[0]));
+    const from = hit.who === "promo" ? "promo" as const : byHost ? "host" as const : undefined;
     const said = who === "guest" ? prep?.guest || speaker : who === "host" ? prep?.host || speaker : speaker;
     // The same video can call somebody both a founder and a co-founder.
     const joint = [...claim.matchAll(/(?<!co[-\s]?)\b(?:founded|founder of) ((?:\p{Lu}\w*\s?)+)/gu)].map((m) => `co-founded ${m[1].trim()}`).find((w) => letters.includes(norm(w)));
@@ -222,7 +297,7 @@ export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): 
     return {
       section, claim, quote, status, seconds: at,
       ...(problem && { problem }), ...(said && { speaker: said }), ...(from && { from }), ...((secondhand || hit.reported) && { secondhand: true }),
-      ...(misplaced && { order: end }), ...(listed.length && { names: listed }), ...(doubt && { doubt }),
+      ...(misplaced && { order: end }), ...(listed.length && { names: listed }), ...(doubt && { doubt }), ...(omitted && { omitted }),
     };
   });
 }

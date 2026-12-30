@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { hidesFailure, TURNS } from "../lib/sentences.ts";
 import { alike, spread } from "../lib/prepare.ts";
-import { indexTranscript, parseTranscript, sourceText, swapped, verifyClaims } from "../lib/transcript.ts";
+import { echoes, indexTranscript, parseTranscript, sourceText, speakerPieces, swapped, verifyClaims } from "../lib/transcript.ts";
 
 const raw = readFileSync(new URL("fixtures/9jyAYHFLEd0.txt", import.meta.url), "utf8");
 const prep = {
@@ -50,4 +51,60 @@ test("a sure correction holds nearby, but not far away or for words that sound d
   assert.equal(alike("Thrron", "Thrun"), true);
   assert.equal(alike("Shane", "Sebastian"), false);
   assert.equal(parseTranscript(raw).length > 300, true);
+});
+
+// The labels a real run gave, with the opening clips wrongly given to the host.
+const turns = [
+  [0, "I have one regret", "host"], [47, "You co-founded Google X", "host"], [57, "We just sold", "guest"], [60, "Oh, congratulations", "host"], [77, "I wish I was", "guest"],
+  [93, "This is interesting", "host"], [116, "I think it's both", "guest"], [151, "Talk to me", "host"], [165, "I just stepped", "guest"], [212, "Okay, so I have", "host"], [221, "My god", "guest"],
+  [353, "Yeah. And that's", "host"], [369, "As a founder", "guest"], [441, "Was San Francisco", "host"], [441, "And it turns out", "guest"], [563, "This part of", "promo"], [597, "Talk to me", "host"], [613, "I often tell", "guest"],
+  [833, "What if the thought", "host"], [838, "That's just so wrong", "guest"], [870, "Is that what", "host"], [876, "Well, Udacity", "guest"], [2353, "small favor", "host"],
+].map(([seconds, words, who]) => ({ seconds, words, who }));
+const real = { ...prep, turns, fixes: [] };
+const said = (words) => speakerPieces(raw, real).find((p) => p.text.includes(words));
+
+test("opening clips take the speaker of the passage they come from", () => {
+  for (const words of ["I wish I was in my 20s", "Sadly, it wasn't a good product. AI wasn't ready", "People shouldn't be patient", "should be patient when it comes to a vision", "That's just so wrong", "I have this rule"]) {
+    assert.ok(said(words).seconds < 60, words);
+    assert.equal(said(words).who, "guest", words);
+  }
+  for (const words of ["This is Sebastian", "So, I have to bring this up", "How do you know when you stop", "What if the thought", "Can you name top three", "You co-founded Google X"]) assert.equal(said(words).who, "host", words);
+  // Labelling must not lose a word.
+  const text = (p) => speakerPieces(raw, p).map((x) => x.text).join(" ").replace(/\s+/g, " ");
+  assert.equal(text(real), text(undefined));
+});
+test("an answer in the same line as the question is the guest's", () => assert.equal(speakerPieces(raw, real).find((p) => p.text.startsWith("I am one regret")).who, "guest"));
+test("the host's advice at 9:14 is never the guest's, however it is worded", () => {
+  for (const claim of ["Thrun said to work out who will buy it first", "Work out who will buy it before you spend months building"]) {
+    const c = one(claim, "That is worth figuring out before you spend months building", real);
+    assert.deepEqual([c.seconds, c.speaker, c.secondhand], [554, "Marina Mogilko", true], claim);
+  }
+});
+test("the host is recognised when labelling the speakers failed", () => {
+  const [c, d] = verifyClaims([
+    { section: 1, claim: "Thrun said to work out who will buy it", quote: "Sebastian said they built Google Glass without fully understanding who would buy it", speaker: "HOST", supported: true },
+    { section: 1, claim: "Thrun said to work out who will buy it", quote: "That is worth figuring out before you spend months building", speaker: "HOST", supported: true },
+  ], raw);
+  assert.deepEqual([c.secondhand, c.from, d.from], [true, "host", "host"]);
+});
+test("a quote that only repeats the claim is rejected", () => {
+  const claim = "Sebastian Thrun offers several practices founders can use";
+  const c = one(claim, claim);
+  assert.deepEqual([c.quote, c.status], ["", "unverified"]);
+  assert.equal(echoes(claim, "Thrun offers practices founders can use."), true);
+  assert.equal(echoes("他建议创始人保持耐心", "创始人保持耐心"), true);
+  assert.equal(echoes("He said founders should keep going", "I tell people to stay with it when it is hard"), false);
+  // Words that really are in the transcript stay, even when the claim uses the same ones.
+  assert.equal(one("life is amazing", "Life is amazing").status, "supported");
+});
+test("the sentence after a quote is read, and a hidden failure is caught", () => {
+  const { after } = indexTranscript(raw)("we work with the government in in Washington");
+  assert.match(after, /^It didn't work out either but it did work out in the Middle East in Egypt\. We managed/);
+  assert.ok(TURNS.test(after));
+  assert.equal(hidesFailure(after, "Udacity also worked with the government in Washington."), true);
+  assert.equal(hidesFailure(after, "Udacity worked with the government in Washington, but it did not work out."), false);
+  assert.equal(hidesFailure("It was a great year. It didn't work out later.", "He worked there."), false);
+  assert.equal(hidesFailure("And it didn't work for a long time.", "Waymo took 15 years."), false);
+  assert.equal(indexTranscript(raw, real)("Is that what you said to yourself when you you launched Udacity right with San Jose University?").after, undefined);
+  assert.equal(verifyClaims([{ section: 1, claim: "x", quote: "we work with the government", supported: true, omitted: after }], raw)[0].omitted, after);
 });
