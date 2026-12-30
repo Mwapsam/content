@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { postHtml, postMarkdown, toHtml } from "@/lib/markdown";
 import type { Lang, T } from "@/lib/text";
-import { VIEW_GAP, type Claim, type Draft, type Result } from "@/lib/types";
+import { partChanged, VIEW_GAP, type Claim, type Draft, type Result } from "@/lib/types";
 import { clock, Copy, Elapsed } from "./ui";
 
 type Props = {
-  t: T; lang: Lang; result: Result; original: Draft; videoId: string;
+  t: T; lang: Lang; result: Result; original: Draft; written: Draft; videoId: string;
   /** The podcast file whose clock the timestamps follow. Without it they are the video's. */
   audio?: string;
   /** When the check began, or null when none is running. */
@@ -16,6 +16,8 @@ type Props = {
   checkError: string | null;
   onCheck: () => void;
   onStop: () => void;
+  /** One part, 0 for the intro, was changed and its editor closed. */
+  onEdited: (part: number) => void;
   onChange: (update: (r: Result) => Result) => void;
 };
 
@@ -23,7 +25,7 @@ const flagged = (c: Claim) => c.status !== "supported";
 /** Browsers without field-sizing need a sensible height to start from. */
 const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
 
-export function DraftView({ t, lang, result, original, videoId, audio, checkingSince, tabs, checkError, onCheck, onStop, onChange }: Props) {
+export function DraftView({ t, lang, result, original, written, videoId, audio, checkingSince, tabs, checkError, onCheck, onStop, onEdited, onChange }: Props) {
   const { draft, claims, checked, source, pick } = result;
   const [editing, setEditing] = useState<number | null>(null);
   const [playing, setPlaying] = useState<{ at: number; from: HTMLElement } | null>(null);
@@ -34,10 +36,15 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
   const parts = [{ heading: null as string | null, body: draft.intro }, ...draft.sections];
   const editPart = (n: number, d: { heading?: string; body?: string }) =>
     edit((x) => (n === 0 ? { intro: d.body ?? x.intro } : { sections: x.sections.map((s, j) => (j === n - 1 ? { ...s, ...d } : s)) }));
-  const changed = (n: number) => {
-    if (n === 0) return draft.intro !== original.intro;
-    const [now, then] = [draft.sections[n - 1], original.sections[n - 1]];
-    return now.heading !== then?.heading || now.body !== then?.body;
+  const changed = (n: number) => partChanged(draft, original, n);
+  const openPart = (n: number | null) => {
+    if (editing !== null && editing !== n && changed(editing)) onEdited(editing);
+    setEditing(n);
+  };
+  const undo = (n: number) => {
+    editPart(n, n === 0 ? { body: written.intro } : written.sections[n - 1]);
+    setEditing(null);
+    if (partChanged(written, original, n)) onEdited(n);
   };
 
   const postLang = result.language === "zh" ? "zh-CN" : "en";
@@ -177,7 +184,7 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
                 {editing === n ? (
                   <div
                     className="editor"
-                    onKeyDown={(e) => { if (e.key === "Escape") { setEditing(null); (e.currentTarget.parentElement?.querySelector(".pen") as HTMLElement | null)?.focus(); } }}
+                    onKeyDown={(e) => { if (e.key === "Escape") { openPart(null); (e.currentTarget.parentElement?.querySelector(".pen") as HTMLElement | null)?.focus(); } }}
                   >
                     {p.heading !== null && <input type="text" className="h2" aria-label={t.heading} value={p.heading} onChange={(e) => editPart(n, { heading: e.target.value })} />}
                     <textarea autoFocus aria-label={p.heading ?? t.introLabel} rows={rowsFor(p.body)} value={p.body} onChange={(e) => editPart(n, { body: e.target.value })} />
@@ -186,7 +193,7 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
                   // Clicking the text is a shortcut for the Edit button, which is what keyboards use.
                   <div
                     className="prose"
-                    onClick={(e) => { if (!(e.target as HTMLElement).closest("a") && getSelection()?.isCollapsed !== false) setEditing(n); }}
+                    onClick={(e) => { if (!(e.target as HTMLElement).closest("a") && getSelection()?.isCollapsed !== false) openPart(n); }}
                   >
                     {p.heading !== null && <h2>{p.heading}</h2>}
                     {/* toHtml escapes everything except the few tags it writes itself. */}
@@ -196,10 +203,11 @@ export function DraftView({ t, lang, result, original, videoId, audio, checkingS
                 <button
                   type="button" className="pen" lang={lang === "zh" ? "zh-CN" : "en"}
                   aria-label={`${editing === n ? t.done : t.edit}: ${p.heading ?? t.introLabel}`}
-                  onClick={() => setEditing(editing === n ? null : n)}
+                  onClick={() => openPart(editing === n ? null : n)}
                 >
                   {editing === n ? t.done : t.edit}
                 </button>
+                {partChanged(draft, written, n) && <button type="button" className="textlink" lang={lang === "zh" ? "zh-CN" : "en"} onClick={() => undo(n)}>{t.undo}</button>}
               </div>
               {notes(n)}
             </section>

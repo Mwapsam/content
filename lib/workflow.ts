@@ -33,13 +33,13 @@ const configuredModels = () =>
   (process.env.NVIDIA_MODELS || "nvidia/nemotron-3.5-super-vl-120b-a12b").split(",").map((m) => m.trim()).filter(Boolean);
 
 async function checkClaims(
-  model: string, draft: Pick<Draft, "intro" | "sections">, input: Pick<Input, "language" | "view">, material: Material, signal: AbortSignal,
+  model: string, draft: Pick<Draft, "intro" | "sections">, input: Pick<Input, "language" | "view">, material: Material, signal: AbortSignal, only?: number[],
 ): Promise<RawClaim[]> {
   const schema = claimsSchema(draft.sections.length);
   const checker = process.env.NVIDIA_CHECK_MODEL || model;
   // Thinking mode is off: it can spend minutes on two sections. The prompt asks for a reason with each claim instead.
   // Short replies finish sooner and are less likely to be cut off than one long one, so check a few sections at a time.
-  const numbers = Array.from({ length: draft.sections.length + 1 }, (_, n) => n);
+  const numbers = Array.from({ length: draft.sections.length + 1 }, (_, n) => n).filter((n) => !only || only.includes(n));
   const groups = Array.from({ length: Math.ceil(numbers.length / GROUP) }, (_, g) => numbers.slice(g * GROUP, (g + 1) * GROUP));
   const stop = new AbortController();
   const either = AbortSignal.any([signal, stop.signal]);
@@ -73,7 +73,7 @@ export async function runCheck(input: CheckInput, emit: Emit, signal: AbortSigna
   // The browser names the model that wrote the post. Only a configured one may be used.
   const models = configuredModels();
   const model = models.includes(input.model) ? input.model : models[0];
-  const claims = await checkClaims(model, input.draft, input, material, signal);
+  const claims = await checkClaims(model, input.draft, input, material, signal, input.only);
   emit({ type: "checked", claims: verifyClaims(claims, material.transcript) });
 }
 

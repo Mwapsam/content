@@ -1,0 +1,426 @@
+Chapter 1: Why now is the best time to build
+0:000 secondsI have one regret in my life. I wish I was in my 20s again because so much amazing stuff is happening right now.
+0:077 secondsThis is Sebastian Thrron. He founded Google X, co-founded Udacity, and started [music] the self-driving car project that became Whimo.
+0:1515 secondsSo, I have to bring this up. My god. Sadly, it wasn't a good product. AI wasn't ready at the time.
+0:2323 secondsHow do you know when you stop pushing on the concrete idea and still pursue the vision as a founder? People shouldn't be patient when it comes to ideas, but they
+0:3232 secondsshould be patient when it comes to a vision.
+0:3333 secondsWhat if the thought that you're getting from making those mistakes is I'm just not built for this.
+0:3939 secondsThat's just so wrong. You got to take your ego out of it.
+0:4141 secondsCan you name top three business opportunities for founders? I have this rule.
+0:4747 secondsYou co-founded Google X, you co-founded Whimo, you founded Udacity, you co-ounded Kittyhawk. You are doing so many things.
+0:5757 secondsWe just sold Crest to Salesforce yesterday. Oh, you just sold Cresta. Yeah.
+1:001 minuteOh, congratulations. Okay, we need to talk about this. You're doing so many projects at the same time and we are
+1:081 minute, 8 secondsliving through a different time now versus when you started all of this. How is this time different? What do you see? I am one regret in my life. I'm too old.
+1:171 minute, 17 secondsI wish I was in my 20s again because so much amazing stuff is happening right now. We see such a revolution of
+1:241 minute, 24 secondssociety, of people, of the global discourse, of technology that it's just amazing to see all this progress in such a short amount of time.
+1:331 minute, 33 secondsThis is interesting that you mentioned that. I had Brian Chesy in this seat and he was talking to me about how he was just that he were 26 again. At the same
+1:411 minute, 41 secondstime, I heard Sergey Brin say he's so proud of what they're building at Google that he wouldn't go back to his 20s just
+1:491 minute, 49 secondsyet. Do you think this newcomers energy beats experience and connections that you've made in Silicon Valley?
+1:561 minute, 56 secondsI think it's both honestly. Experience gets you to become more efficient and you understand what's what's important much much better. So most of my
+2:052 minutes, 5 secondsexperience actually people how to empower people, how to build teams, how to focus teams less so is technology
+2:142 minutes, 14 secondseven though I'm a technologist by training. And those skills are like they're timeless, right? Like people want to be respected, people want to
+2:212 minutes, 21 secondsunderstand, they want safety, they want to have clarity, they want to have vision, they want to have leadership.
+2:252 minutes, 25 secondsAnd then technology changes, right? We go through, I don't know, quantum computing and blockchain and artificial intelligence.
+2:312 minutes, 31 secondsTalk to me about ideas. Uh you said that sometimes you work on a bad idea for 6 months versus shutting it down within 24
+Chapter 2: When to kill an idea, when to keep the vision
+2:402 minutes, 40 secondshours. Is there something you think you're working on that needs to be shut down?
+2:442 minutes, 44 seconds[laughter]
+2:452 minutes, 45 secondsI just stepped down from a position in a social network company where I really helped trying to build a an AI for
+2:512 minutes, 51 secondssocial media. But um overall what what's happening is it's very hard to get the timing right. So in in in my world what
+2:592 minutes, 59 secondsI always believe in that there has to be kind of a northstar vision something that has to be true no matter what. Like for example when I built Udacity I
+3:073 minutes, 7 secondsreally believed that education should be democratized and reach everybody and that is the guiding path and then you you make a lot of mistakes. You try
+3:153 minutes, 15 secondssomething out. It's almost like like throwing spaghetti on the wall and you throw it and it like falls down and and yeah I mean generally speaking the the
+3:233 minutes, 23 secondspeople who stick with the idea do better than the people who move on all the time. It's really easy to move on. It's much harder to to stay with it. But when
+3:323 minutes, 32 secondsthe when the north star is correct, there is a way to make it happen. We just have to be on it long enough. Okay, so I have to bring this up.
+Chapter 3: Google Glass: what went wrong
+3:413 minutes, 41 seconds[laughter]
+3:413 minutes, 41 secondsMy god, it's dangerous.
+3:443 minutes, 44 secondsI actually think they are so cool. Like they are so lightweight and they don't fall down. Like it's actually a really cool product.
+3:533 minutes, 53 seconds42 g.
+3:543 minutes, 54 seconds42 g. So tell me when was the last time you held them? [laughter] this I'm very very proud of it even
+4:024 minutes, 2 secondsthough it wasn't a commercial success it was really a precursor of Google Glass the project started by Larry and Ser telling me look we want to basically
+4:104 minutes, 10 secondsbuild a brain implant and I went around and asked like what's the safest and best way to build a brain implant the answer is there is no safe way like you
+4:184 minutes, 18 secondshave to have a surgeon open your skull and that then you have to maintain it then I said okay whatever the second best uh I built a sensor exactly where
+4:264 minutes, 26 secondspeople's perception is where their eyes are where their voice is and so on and this thing has a camera. It can see what you are seeing. It has a microphone. It
+4:334 minutes, 33 secondscan hear what you're what you're talking to, what you're listening to. And all these things come together and build a beautiful device. And then we built this
+4:404 minutes, 40 secondsas a basically a portable PC that could do all kinds of stuff. It weighs 42 grams. It has a dual core PC. It has Wi-Fi. It has a Bluetooth. It has a display. It has battery for a whole day.
+4:514 minutes, 51 secondsIt has speakers. A lot of stuff integrated camera. And it was a a beautiful exercise. Sadly, it didn't
+4:584 minutes, 58 secondswasn't a good product. We didn't we didn't fully understand what the product really is. We kind of built this technology without clarity who's going to buy it and why they're going to buy
+5:065 minutes, 6 secondsit. But it turns out the the better way would have been in hindsight to market more like an outdoor device like an out and about because indoors privacy issues
+5:145 minutes, 14 secondscame up and the privacy issues are very very correct. Uh people didn't want to film by someone wearing this thing and then bit went down the drain afterwards.
+5:215 minutes, 21 secondsDo you wish you kept pushing further because now we see meta glasses and they're pretty cool.
+5:265 minutes, 26 secondsYeah, I mean that that field is hot. Uh I have an an Apple Vision Pro. I have met glasses at home. The entire idea that that you have something with you
+5:345 minutes, 34 secondsthat can talk to you. I am still waiting for the universal AI to be on it.
+5:385 minutes, 38 secondsSomething that gives me advice when I need it. But we're getting really really really close. Right. There's a whole bunch of companies now that build glasses specifically to coach you. And
+5:465 minutes, 46 secondswhen that happens, I think we're going to be better people because we have someone like a wingman who can talk to us when we need it and help us be better human beings.
+5:535 minutes, 53 secondsYeah. And that's already happening right with uh you know all the devices, the wearables that we have with AIS. And I really like what you said is that
+6:016 minutes, 1 secondfounders often have the right intuition but they have wrong ideas. How do you know when you stop pushing on the
+6:096 minutes, 9 secondsconcrete idea and still pursue the vision? As a founder, I believe that if the vision is gamechanging and your vision passes your
+6:186 minutes, 18 secondsgrandmother test, which is the vision that your grandmother would understand and appreciate, then you should keep pushing it.
+6:266 minutes, 26 secondsSo you wish you kept pushing the glasses glasses, we should have keep pushing it.
+6:316 minutes, 31 secondsAI wasn't ready at the time. So we couldn't build a system that could listen to you and become a good advisor that didn't exist 15 years ago. So it became more of a a GoPro version of
+6:406 minutes, 40 secondsmobile GoPro. And had we pushed it longer, it might have worked. Yeah.
+6:436 minutes, 43 secondsHow do you know you're too early when it comes to building something with Kittyhawk, right? I don't You saw Elon Musk's presentation, right? What did you think?
+6:516 minutes, 51 secondsWas a amazing presentation. I if I have one flaw in my life, it's I'm tend to be a little bit on the early side where it's good or bad. But there's no no good
+7:007 minutestiming. Many ideas in Silicon Valley uh work after 20 years of failure. It's very common. And then it's not just
+7:097 minutes, 9 secondstechnology. The the world has to be ready for it. Like take for example Whimo. Whimo took us 15 years to build.
+7:157 minutes, 15 secondsAnd it didn't work for a long time. Part of it was technology to make sure it's safe enough. And part of it was society.
+7:217 minutes, 21 secondsWas San Francisco ready to accept these like alien looking things that would drive without a driver inside. And it turns out now they are. It took a long
+7:297 minutes, 29 secondstime. So I think if anything at all, people often like they shouldn't be patient when it comes to ideas, but they should be patient when it comes to a
+7:367 minutes, 36 secondsvision. The vision of something should carry the day.
+Chapter 4: Rules for when to quit an idea
+7:397 minutes, 39 secondsDo you have any rules around when you stop working on an idea?
+7:437 minutes, 43 secondsI pivot when I believe that idea when I learn something new that invalidates the idea. For example, let's take Google
+7:507 minutes, 50 secondsGlass. We learned wow it's charged. Uh we learned that uh Google Glass created
+7:567 minutes, 56 secondsa massive privacy problem and in the public debate we gave it the name glass hole uh which was not a not a good
+8:048 minutes, 4 secondschoice. Obviously, I made a mistake with the original naming. In hindsight, I didn't see this coming. When I learned this, uh, it was clear to me that the
+8:118 minutes, 11 secondscurrent incarnation, the marketing, the product itself would not be a good product market fit. And that's common in the world of innovation that you build
+8:198 minutes, 19 secondssomething. Every startup company builds a product for which there's no product market fit. They have a hypothesis of what could be true, but there's no product market fit. There's no people
+8:288 minutes, 28 secondswaiting for this product to come into their life. So you have to kind of convince and persuade them that this is what they always wanted. In that persuasion there's always surprises. So
+8:378 minutes, 37 secondsfor Google Glass we I misread the tea leaves. I I thought that having a device with you if you look at this in detail this has no foldable temples, right? You
+8:458 minutes, 45 secondscan't fold it away. This is going to put in your pocket.
+8:478 minutes, 47 secondsThat's the case, right? It's this was meant to be so focused on your nose that even if you get into a meeting, say have a nice romantic dinner
+8:558 minutes, 55 secondsor like a business meeting, you couldn't take it off.
+8:588 minutes, 58 secondsMhm. like regular glasses. It was a bit arrogant on my end to design it without folds and later on Google revised it and
+9:069 minutes, 6 secondsput little folds in there, but that spoke to the idea that we were so taken by the idea that something should be with you at all times. End up be the wrong answer at the time.
+9:149 minutes, 14 secondsSebastian said they built Google Glass without fully understanding who would buy it and why. That is worth figuring out before you spend months building.
+9:239 minutes, 23 secondsThis part of the episode is sponsored by Lovable, which helps you build a website or app and find ways to grow it. Say you're launching a workshop on starting
+9:319 minutes, 31 secondsa podcast. Tell Lovable, "Build me a page with dates, a sample lesson, and a signup form." Then ask, "Where could I find my first 10 students?" Lovable can
+9:409 minutes, 40 secondsfind relevant communities, check their posting rules, and draft a post for you to edit and share. You can keep improving the page, too. People keep asking, "Do I need a microphone?"
+9:499 minutes, 49 secondsTellable to add the answer above the signup form. Check the preview and publish. Try Lovable through the link in the description. Now, back to Sebastian.
+9:579 minutes, 57 secondsTalk to me about huge ideas. When uh you were talking to Larry about Whimos, you said driving down Lombard Street will be
+10:0510 minutes, 5 secondsa homicide, right? What is this thing that prevents great people from working on breakthrough ideas and how can they work on it?
+Chapter 5: Why a moonshot is easier than a pizza shop
+10:1310 minutes, 13 secondsI often tell people working on Whimo is actually easier than working on building a new pizza restaurant. And you'd think the opposite is true. There's tons of
+10:2210 minutes, 22 secondspizza places. You pick up a book how to run a pizza restaurant. You run your restaurant. It turns out you're not going to able to raise $10 billion running a pizza chain. Staffing is one
+10:3110 minutes, 31 secondsof the hardest things in a restaurant industry. Whereas in Whimo, you get the world's best engineers by the thousands come and work for you. Uh the innovation
+10:4010 minutes, 40 secondsin Whimo is so different that you can have very different economics. You can charge much more. You can charge investors more. You can charge customers
+10:4710 minutes, 47 secondsmore. Whereas in pizzas, you are highly commoditized. You're just like a neighboring pizza shop. You have thin margins and almost certainly you're going to burn your retirement money if
+10:5610 minutes, 56 secondsyou try to make a new pizza. Shane, this is so interesting. Uh, and I remember that you said this, but I'm thinking in the age of AI when there are
+11:0411 minutes, 4 secondsso many things that are standard business processes that you can automate now, didn't it become easier to build a pizza shop just because you can like,
+11:1211 minutes, 12 secondsyou know, ask AI to build a website, ask AI to fulfill the orders, right?
+11:1611 minutes, 16 secondsYeah. But I mean, restaurants are brutal businesses. Very thin margins.
+11:2311 minutes, 23 secondsMost of them don't work out. Obviously, now certain processes are faster, like bookkeeping and maybe filing your taxes, maybe running a website. But in the end
+11:3111 minutes, 31 secondsof the day, you're still making food for everybody. And you you make money 50 bucks at a time, 20 bucks at a time. I'm saying this not because I'm against restaurants. I love restaurants. It's
+11:3911 minutes, 39 secondsmore like, look, if you don't aim high, you're not going to shoot high. You might as well aim high.
+11:4511 minutes, 45 secondsYou aim high. People always think aiming low is easier, but it's not true. Aiming low, you're much more in an existing business field with more competition. If you really aim high, you're on your own.
+11:5411 minutes, 54 secondsHow cool is that?
+11:5511 minutes, 55 secondsYeah. And I'm thinking from an entrepreneur's perspective, and somebody who's watching this, they're maybe 35.
+12:0012 minutesThey're thinking, "Oh, hey, this is the right time to start a business. I might quit my job, but [snorts] they also have mortgage. They have kids." And shooting
+12:0812 minutes, 8 secondsfor the moon seems like too risky. How do you balance this? So most
+12:1512 minutes, 15 secondsfirst- time startup captains are actually young people. They came straight out of college or dropped out of college and they happen to have no family usually and no mortgage.
+12:2512 minutes, 25 secondsThat's such an advantage and that is a big plus honestly. You can really see it. And the mid-level of people or people who do need financial
+12:3412 minutes, 34 secondssafety and constancy are actually generally harder to recruit and much less frequently start companies and take that plunge. It's very uncommon,
+12:4212 minutes, 42 secondsbut they still like still we see founders in the 30s and 40s. Oh, 50s.
+12:4712 minutes, 47 seconds50s. What would be your advice to someone?
+12:4912 minutes, 49 secondsJust go for it. I mean, it's the most fun thing to do to invent something new.
+12:5312 minutes, 53 secondsAnd I would tell most people, look, your intuition, your your northstar is correct. Don't get distracted or
+13:0013 minutesdiscouraged by the many many attempts to implement it where it didn't work. You can look at the path of an entrepreneur similar to like climbing a mountain that
+13:0913 minutes, 9 secondshasn't been climbed before. And no one can tell you a book and say this is how you build self-driving cars because you're the first one ever doing it. As you try to get to the summit, you have
+13:1713 minutes, 17 secondsto kind of take your first step and second step and you're going to make mistakes. You're going to hike up a false summit and have to come back and retract. You're going to be stuck in in
+13:2413 minutes, 24 secondsdense fog and you can't even see the summit. You have to believe it's still there. The reason why I get excited about this personally is because I I think of even if you make a mistake and
+13:3313 minutes, 33 secondsand build something that doesn't work, there's amazing learnings in there.
+13:3613 minutes, 36 secondsYou're never going to make the same mistake again. you get a wisdom about something of is very very deep that I mean we speak about winning that your
+13:4413 minutes, 44 secondscompetitors have to get too and they're going to make the same mistakes you just made. They can't move any faster than you're moving because you're moving as fast as possible. It's just that you are going to make mistakes.
+13:5313 minutes, 53 secondsWhat if the thought that you're getting from making those mistakes is I'm just not built for this.
+13:5813 minutes, 58 secondsThat's just so wrong. You got to take your ego out of it and you like I have this rule no fear no guilt. I mean fear
+14:0514 minutes, 5 secondsand guilt are just the two worst like motivations. Life is amazing and most of the things I touch don't work out
+14:1414 minutes, 14 secondscorrectly and that's okay and some do work out fine but I'm having so much fun in that process learning things. They get to to drink from the firehouse.
+14:2214 minutes, 22 secondsSelf-doubts. I mean everyone has self-doubts at some level. Stop doing this. You're amazing. You're really amazing. But you try really hard. I'm your biggest fan. I am your biggest fan
+14:3014 minutes, 30 secondsfor trying. Is that what you said to yourself when you you launched Udacity right with San Jose University?
+Chapter 6: Udacity and the unions
+14:3614 minutes, 36 secondsWell, Udacity my biggest mistake was that I didn't quite understand the the power of the unions and the California faculty association called me up and
+14:4514 minutes, 45 secondssaid don't take it personal but if you Sebastian together with Governor Brown our governor at the time cut tuition by 90% we're going to fight your tooth and
+14:5314 minutes, 53 secondsnailing and destroy what you're doing and they did this thing where we basically this interle college courses with San Francisco University too.
+15:0015 minutesdisadvantaged students. We went to various inner city schools. We got funding from Bill Mina Gates, from Loren Powell Jobs who really care deeply about
+15:0815 minutes, 8 secondseducation to reach out to these kids and say for you there could be college and by the way instead of a AP courses which the rich kids get now you can get a
+15:1615 minutes, 16 secondsclass for free where they can get college credit and the cost per student was roughly 150 bucks a course and we
+15:2315 minutes, 23 secondscould make it work economically whereas on campus the same class cost 1,500. So literally 10% of the cost and and
+15:3115 minutes, 31 secondseverybody loved it. The kids actually in the second iteration got the same pass rates as on campus was 71.4% the exact same number as the kids on
+15:3915 minutes, 39 secondscampus and these were like high school kids from like lowincome neighborhoods.
+15:4415 minutes, 44 secondsSo that was all good but we completely underestimated was the power that it's going to do to the existing establishment. University education is one of the biggest budget items in the
+15:5215 minutes, 52 secondsstate of California. we could show to the world you could educate kids at a small fraction of the cost that would just invalidate the business model of
+16:0116 minutes, 1 secondthese existing players and that was not welcome and they they did kill us. It literally killed us.
+16:0716 minutes, 7 secondsYou had this article where you admitted you had a bad product. How was that connected to unions?
+16:1116 minutes, 11 secondsThe biggest one was uh fast companies magazine. They knew about the first iteration of the of the path rates were substandard. they were in the 50% range.
+16:2116 minutes, 21 secondsAnd then the second iteration we did was 71.4% as I mentioned. And that article led to a firestorm. So the New York Times wrote me off on a Sunday morning
+16:2916 minutes, 29 secondson the front page above the fold. So did the Financial Times. So did many others.
+16:3416 minutes, 34 secondsBut I I can tell you I lived to this. It ended up costing me a marriage. Um I lift this because I do believe I do believe that the um that the general
+16:4216 minutes, 42 secondsvision was correct and the general vision was we want to empower people in democrac
+16:5116 minutes, 51 secondswe work with the government in in Washington. It didn't work out either but it did work out in the Middle East in Egypt. We managed to materially
+16:5816 minutes, 58 secondsimpact the GDP of the country by teaching hundreds of thousands of people become freelancers in Saudi Arabia, in in Jordan, then North Africa, Nigeria, parts of Asia, we really have an impact.
+17:1017 minutes, 10 secondsAnd the the truth is, and I didn't see this in the beginning, the truth is for countries that aspire to be participating in this amazing technology
+17:1817 minutes, 18 secondswave that didn't have the education potential, there was no one to object us. After living through this, what would be your advice to a founder going through a crisis?
+Chapter 7: Advice for founders in a crisis
+17:2817 minutes, 28 secondsStick with it. Um, you have to wake up and look in the mirror and say, "Are you doing the right thing for humanity?" Be motivated by how much you change other people's lives. That's the only
+17:3717 minutes, 37 secondsmotivation matter. Don't be motivated by money or anything like this. It's not going to work out. Be motivated by how you affect the world and what your
+17:4417 minutes, 44 secondslegacy is going to be if ever. And ask yourself, are you doing something that's transformative for other people?
+17:5117 minutes, 51 secondsThat is the single most important thing you can do. and stick with it. Just stick with it. Ignore all the noise and and just go for it.
+17:5717 minutes, 57 secondsWhat if the voices of those people from the unions are louder than your customers voices?
+18:0218 minutes, 2 secondsThey were. I mean, look, they really tried to destroyed us and the media was hammering me under me. People would write the most obnoxious things about me personally.
+18:1018 minutes, 10 secondsWow.
+18:1118 minutes, 11 secondsIt was a brutal moment. Uh and and I had enough money in the bank to do a pivot and say, "Okay, maybe it's not accredited." And then we we found um
+18:1918 minutes, 19 secondsGeorgia Tech which in all the noise was willing to work with me anyhow, a gentleman named Z Galo and they had no unions. So we started an online degree
+18:2818 minutes, 28 secondsprogram, a mast's program in Georgia Tech. Wow.
+18:3018 minutes, 30 secondsIt's look you you got to you got to navigate, right? So am I against unions? Not really. I think they do good stuff for the world. They really care about labor
+18:3918 minutes, 39 secondsand so on. Do do I promote everything they do? No. Obviously it was an enemy to them. They published papers. They
+18:4618 minutes, 46 secondsthey linked me to the sublo mortgage crisis and said I'm just equally as bad for the world as as what just happened in the big meltdown. Um but you know what uh live and learn.
+18:5718 minutes, 57 secondsYou have to have this in power because as a creator I also get so much hate sometimes and you're like which voices do I believe? These people are very
+19:0519 minutes, 5 secondshappy with my content. These people are just throwing trash at me. Like how do you make sure you're not agreeing with
+19:1319 minutes, 13 secondsall the bad stuff? I would say as a creator first and foremost listen to yourself and ask yourself are I doing something good for the world. I can tell
+19:2219 minutes, 22 secondsyou today like more than 10 years later there's no meeting in the world go where I go to where someone someone comes to me and says by the way Sebastian I took
+19:2919 minutes, 29 secondsUdacity classes and you changed my life and I have tears in my eyes when I hear this. It's obviously now much later and the company is now a global company.
+19:3719 minutes, 37 secondsIt's very well known which wasn't the case back then. The same is true for podcast. You're changing people's lives.
+19:4319 minutes, 43 secondsListen to the people whose life you change. I mean, honestly, girls for Silicon Valley, I I love the fact that you look at like a broader spectrum of
+19:5219 minutes, 52 secondspeople than we normally attract. You break the prototype. You encourage people. There's probably people in the world that are there because of you, Marina.
+20:0020 minutesThank you. These are the people to listen to.
+20:0220 minutes, 2 secondsCan you talk to me about uh the fact that you mentioned that you lost your marriage because of that scandal? I talked to so many successful people in Silicon Valley and it's very hard to
+20:1120 minutes, 11 secondsmaintain a good marriage especially if you have two ambitious people in the same marriage.
+20:1620 minutes, 16 secondsUm I mean I really still very much adore my ex-wife. She's a wonderful human being. But at the time she was an English professor
+20:2420 minutes, 24 secondsand the the voices were very loud um between the the minority like myself saying look this is going to change the
+20:3120 minutes, 31 secondsworld because we truly democratize and the world of mostly actually humanities people who looked at the world as zero sum as in like Sebastian's taken
+20:3920 minutes, 39 secondssomething away from us. He's doing something it takes away. I've never believed that zero sum is the correct way to look at the world. But there's a
+20:4720 minutes, 47 secondshuge number of people uh that look at the world as zero sum. Like if you do something interesting, you're taking it away from somebody else. And those voices were very loud. And I mean, I
+20:5520 minutes, 55 secondscan't really speak for her, but I I think she was very conflicted at the time. Who to believe?
+21:0021 minutesWhat would be your advice to people navigating similar situations? Anything you've learned from that?
+21:0421 minutes, 4 secondsThat specific one was hard, and I'm sure the fault is is majorly on my side.
+21:1021 minutes, 10 seconds[gasps]
+21:1121 minutes, 11 secondsI do believe I still believe come back to the the core of it. If you can spend your life making other people's life amazing whether it's in a small scale
+21:1921 minutes, 19 secondssay you're a dentist or a neurosurgeon or in my case you're a Stanford professor raising grad students or large scale you build street view or you build
+21:2821 minutes, 28 secondssomething like Udacity I think it's worthwhile be driven by it the the the the safety we have today the the supply the food all the things we taken for
+21:3621 minutes, 36 secondsgranted we have because other people before us did the same thing. What do you think is going to happen to education in general with AI? People go to AI for all types of information.
+Chapter 8: The future of education with AI
+21:4521 minutes, 45 secondsYeah. So, what has happened already even before AI that education has been transformed at a global scale. I would always say the biggest education company
+21:5321 minutes, 53 secondsever built is Google because we searched things on Google and all of a sudden information became accessible. But now it's obviously OpenAI and Anthropic and
+22:0122 minutes, 1 secondand Gemini who really help us answer questions. It's such a transformational thing. There will always be a space for the Stanfords in the world. There always
+22:0822 minutes, 8 secondsbe the name, the brand, and STEM for me is more just more than just access to books, right? It's really about the community. It's about the character
+22:1622 minutes, 16 secondsdevelopment, all the things you pick up and your friendships for your life that I cherish. But nowadays, you can be
+22:2522 minutes, 25 secondssuccessful in the world growing up in Egypt, a place that would never afford your success if you grew there like 50
+22:3322 minutes, 33 secondsyears ago. It really is equalizing the playing field. We had um a program with funded by Google of women in Nigeria in
+22:4022 minutes, 40 secondsin rural countries that we would give tech skills and if you look at the type students that Stanford accepts today they are more and more international.
+22:4822 minutes, 48 secondsIt's a great thing for the world.
+22:4922 minutes, 49 secondsYeah. It's just like sometimes when I talk to people who are outside Silicon Valley and I see a lot of deals happening just because you know it's a
+22:5722 minutes, 57 secondsrepeat founder and they know the investors and they have a track record.
+23:0123 minutes, 1 secondFor someone who's starting in AI, what would be your advice uh to get into Silicon Valley?
+23:0623 minutes, 6 secondsCome here and move here. There's a gazillion opportunities to engage here there's hackathons, there's y combinator.
+23:1323 minutes, 13 secondsThis environment is very very open towards foreigners like myself and I would say by extending yourself and we find ourselves very much very
+23:2023 minutes, 20 secondsmuch welcome here. So come here. It's number one. Don't just dream about Silicon Valley from a distance. Come here.
+23:2623 minutes, 26 secondsHow many years do you think somebody should spend here to become successful or to build a network? I find that a lot of very young people have crazy dreams
+23:3423 minutes, 34 secondsand they don't quite know how hard it is yet. So, they pretend it's easy. And that's actually a great attitude because it turns out things are actually not
+23:4223 minutes, 42 secondsthat hard. And it's only the experts that often say they're hard that that that believe it's hard. It's the innocent mind that that makes things
+23:4923 minutes, 49 secondsreally happen. And ever so often these people are brilliant and they do something truly amazing.
+23:5523 minutes, 55 secondsSebastian's built and moved on from so many ideas on this podcast. Google Glass, Kitty Hoke, and a social media project. And he said, "The real skill
+24:0324 minutes, 3 secondsisn't having an idea. It's knowing fast whether it's worth building or whether to walk away." That's the exact question
+24:1024 minutes, 10 secondsI kept getting after talking to Ethan Mollik and Kim Lani, professors at top American universities. So, I put together five ways to actually test a
+24:1924 minutes, 19 secondsbusiness idea before you sink 6 months into it. Pick a problem you've lived. Write your own answer before you ask AI.
+24:2524 minutes, 25 secondsCheck what's already failed and get AI to argue against you. Subscribe to my newsletter, Silicon Valley Mindset, and get it for free. The link is in the
+24:3324 minutes, 33 secondsdescription. Question. When you were leaving Google X, you cut your monthly salary by 97% and then you mentioned it was a mistake. Can you elaborate?
+24:4424 minutes, 44 secondsOh, man. I It's hard. I mean, look, you make decisions in life and and they go always like, do you make good decisions, bad decisions? I always just look
+24:5224 minutes, 52 secondsforward as opposed to backwards. If I looked backwards, uh, I left Google X probably prematurely. I was really convinced at the time it didn't need me.
+25:0425 minutes, 4 secondsAnd the the conviction came along because I had such amazing people like Astrotella who basically ran the shop that I could go on vacation for a week
+25:1125 minutes, 11 secondsor two and and nothing bad happened. And at the same time, Udacity came along and it was in trouble from day one. It was a hard to lead company. So I felt there
+25:2025 minutes, 20 secondswere a bigger impact there. But yes, and kudos to my now ex-wife who played along easily. I said, "Look, 97% pay cut." And
+25:2825 minutes, 28 secondsshe said, "Okay, are we going to be safe?" I said, "Yeah, sure. You're going to be safe." And that was the outcome.
+25:3325 minutes, 33 secondsFor someone who is thinking about quitting their job, what should they be waiting to make this decision?
+25:3825 minutes, 38 secondsI can tell you people error on the side of safety. We are wired to seek safety.
+25:4425 minutes, 44 secondsUm, and at some level safety is just the most boring thing on the planet to have.
+25:4825 minutes, 48 secondsThe more most spectacular thing I resigned from was tenure at Stanford because I didn't want to have the safety associated with it. Safety does one
+25:5725 minutes, 57 secondsthing great for you, right? You have an income tomorrow, your mortgage is safe, your kids are safe, college and all that stuff is important. I'm not against this. But it takes away the experience.
+26:0726 minutes, 7 secondsWe learn the most. We live the most when we're completely uncertain about things.
+26:1126 minutes, 11 secondsJust I mean you know this go to a country where you don't speak the language. Every day feels like a week. Oh yeah.
+26:1726 minutes, 17 secondsRight. I have years of my life as a professor where I can't remember a single thing because it was just the same thing every day. I was good at it
+26:2426 minutes, 24 secondsand that was my mistake. I should be bad at stuff because if I'm bad at things I learn more. I make more mistakes. We should enjoy making mistakes.
+26:3226 minutes, 32 secondsYou're so good at it and I like your frameworks that you have. No fear Tuesday, no complaint Thursday. Do you still have those?
+26:3826 minutes, 38 secondsYeah. So if you if you talk to me one if if I interview you, I'm going to ask you a simple question. Tell me something that you excelled in. And everybody has this long story and tell me something you screwed up.
+26:4726 minutes, 47 secondsMhm.
+26:4826 minutes, 48 secondsAnd you'd be surprised how few people can give me a credible story how they screwed up. To me, this means your awareness of yourself is probably not
+26:5626 minutes, 56 secondsthere. Most of us like blaming other people. We go around blame all the time.
+27:0027 minutesI blame all the time. I hate this about me, but I do blame all the time to be honest. And everybody around me knows this. And I I wish that was not true
+27:0927 minutes, 9 secondsbecause the only person we should blame is ourselves because it's the only person we can ever change. If these people come across me and I try to convince them, be an optimist, be
+27:1627 minutes, 16 secondspositive, like be like assume good intentions. One of my my big rules assume good intention other people all the time to get them over the line. Say
+27:2327 minutes, 23 secondstry it one day a week. Just one day a week. You can be a negative, idiotic, stupid, like whatever, unhappy person
+27:3127 minutes, 31 secondssix days a week and one day a week go around and say everyone has good intentions for example and if you feel there something odd, ask them about it
+27:4027 minutes, 40 secondsand say what are your intentions and see what the person says before you ascribe bad intentions. It's such a refreshing thing. I I had many I have
+27:4827 minutes, 48 secondsfights with people and I asked them what are your intentions and they say here are my intentions. Okay, but what you said over here makes me feel this way.
+27:5627 minutes, 56 secondsAnd they might say, I'm sorry I didn't intend to do this. Like what a great conversation to have. I have yet to meet
+28:0328 minutes, 3 secondsa single person with truly bad intentions in my life. That to me was a such a breakthrough when I realized just assume good intentions because it's true.
+28:1228 minutes, 12 secondsPeople have good intentions.
+28:1328 minutes, 13 secondsSo what do you do on your no fear Tuesdays? What's your typical Tuesday?
+28:1628 minutes, 16 secondsNow look, I mean I I can I can preach these things. I don't I don't can't complain.
+28:2128 minutes, 21 secondsI can't can't say I live up to all the things I say. I wish I did. I I got to play myself, Sebastian. Remember, no
+28:2928 minutes, 29 secondsfear. But yeah, I mean, just imagine um if you have a day, a week where you say fear just can't be a factor. You can't be driven by fear. Do it. Just try it
+28:3828 minutes, 38 secondsout. It's eye opening what you can accomplish when you take away fear. And fear is a self-fulfilling prophecy. If you approach the way in a fearful way,
+28:4728 minutes, 47 secondsthen you will be proven correct. The world is screwing you. If you approach the the world in a nonfearful way, you'll be surprised how little fear you
+28:5628 minutes, 56 secondstruly need. The world is not screwing you anymore. You have you can influence your own luck. It's almost like in a gaming table you want to throw a six with a die and you want to throw six and
+29:0429 minutes, 4 secondsit it comes in real life. That's what happens. If when you drove with people and you go to them and say, "Look, I respect you. You have good intentions. I work things out with you. I aspire you.
+29:1429 minutes, 14 secondsI I'm being inspired by you. I listen to you." Then the all the fearful scenarios go away. They're gone.
+29:2029 minutes, 20 secondsWow. I love it. And I like how you said you attract your own luck by acting that way.
+29:2529 minutes, 25 secondsIt's absolutely true. I live it all my life. I have this thing called parking karma. Okay, let me tell you about parking karma for many many years now.
+29:3129 minutes, 31 secondsIn the last 15 years, I'm together with this wonderful lady, Darin. We joke about it because wherever I go, I find a parking spot. Every single time. It's
+29:3829 minutes, 38 secondsbeen twice the last two years, 10 years where I didn't find a parking spot in San Francisco. In San Francisco, I found one here. You just go with good intentions.
+29:4529 minutes, 45 secondsI go with intentions. Say there's going to be parking karma. And then I go to shopping spaces. I go to the main street because it's the highest turnover and they're going to find a parking spot. It
+29:5329 minutes, 53 secondssounds ridiculous. It really sounds ridiculous. But I wish every person like one day a week just try it out. Be go to work and say whatever wish to
+30:0130 minutes, 1 secondhappen will happen today. And take the attitude. Other people take their leads from you. They feel you. They see you.
+30:0730 minutes, 7 secondsThey they want to be with you. They're inspired to be with you. People hire you because they like you. Yeah.
+30:1230 minutes, 12 secondsRight. People work with you. They they join your company because they like you.
+30:1630 minutes, 16 secondsRight? So don't make yourself unliked, make yourself liked. Coming back to Silicon Valley, Silicon Valley is generally full of optimistic people. And
+30:2430 minutes, 24 secondsI I feel like coming here made me more of an optimist and more of a positive person because people generally they want to create, they want to change the world. People, they're not grumpy here.
+30:3430 minutes, 34 secondsThey're not upset by and large. And I like this about us because it impacts me, right? If I'm I'm we go back to Germany. Germany is not this way.
+30:4230 minutes, 42 secondsGermany people are grumpy. [laughter] People are skeptical. the very first thing whom is it going to hurt that's not going to work and if you're surrounded by those people
+30:5030 minutes, 50 secondsyou become a pessimist so I was a pessimist when I was a kid because everybody around me said it doesn't work all right let's let's get back to
+Chapter 9: Sage AI and competing with the big labs
+30:5730 minutes, 57 secondstalking about Silicon Valley and ideas you have a you run a lot of things now say right the the company that you started and you also said something that
+31:0631 minutes, 6 secondsthese big frontier lab companies are like amiebas who going to eat all the vertical startup you did your research yeah [laughter]
+31:1431 minutes, 14 secondswhat what makes Do you think different about Sage?
+31:1631 minutes, 16 secondsI moved into a company called Sage which does uh basically e-commerce. It has a it really integrates the entire process
+31:2531 minutes, 25 secondsof finding things you like to buying them into like a single platform because I felt Aentic AI
+31:3231 minutes, 32 secondswill not just have an enterprise impact but a consumer impact. Deep in my heart I'm I'm a I love consumer products
+31:4031 minutes, 40 secondsbecause you have to effectively can empower people at scale. um that is hard to do in enterprise when you really get it right and holding one that failed in
+31:4831 minutes, 48 secondsmy hand here. When AI became a big topic three years ago, I felt that there was an overinvestment of enterprise AI like making faster lawyers, faster finance
+31:5631 minutes, 56 secondspeople, faster and even faster podcasters with no but there was very little work on empowering consumers which is coming back right now at this
+32:0432 minutes, 4 secondsvery moment. So the company built a beautiful agentic layer that integrates product discovery, search surfacing all the way to checkout across the entire
+32:1232 minutes, 12 secondsinternet in a way that doesn't exist today. And we have amazing conversations. But the journey was hard.
+32:1832 minutes, 18 secondsWe made mistakes. Uh I I failed to build a consumer brand. We built a brand called Gold that is on the eye store and
+32:2632 minutes, 26 secondsit never caught on as a as a a major brand. Was it a fashion?
+32:2932 minutes, 29 secondsIt was fashion. Yeah, I was in a fashion. The people I worked with at the time were all like young people in their 20s and they all like fashion like so we
+32:3732 minutes, 37 secondsdid fashion. So what is it now and what makes you think that uh I don't know anthropic open AI won't take over really enamored and amazed by the big
+32:4532 minutes, 45 secondscompanies do including of course Gemini um what they've accomplished I do believe that they will break into many many different business fields I think
+32:5432 minutes, 54 secondsmuse and meta is straight where sages right now trying to basically put the entire shopping process into a single platform
+33:0233 minutes, 2 secondsand then the only ones in flections doing the same thing perplexity um we getting into this we are in the same space um will they take over I don't
+33:1033 minutes, 10 secondsknow we have really great conversations at this very moment with partners which I can't name to really superpower their shopping capabilities on aggregator platforms
+Chapter 10: Moats, and why small ideas are harder
+33:1933 minutes, 19 secondsif a founder is watching this and they're thinking of starting a consumer business with AI what would be your advice to them uh because the fear is
+33:2733 minutes, 27 secondsreal like you you want to build something but then you know [laughter] a big lab drops something you're like oh this is exactly what I was building
+33:3633 minutes, 36 secondsit is rare error that someone else does exactly what you want to do. And if you really believe uh that what you do is changing the world, stick with it. Just
+33:4433 minutes, 44 secondsdo it. Um don't get distracted. Mostly don't be run by fear. I think it's much much harder to get a product out there
+33:5133 minutes, 51 secondsthan most people think in spaces and just focus on it and make it happen.
+33:5633 minutes, 56 secondsWould you say if you were to invest in a company that is building something that's really replicable, will there be any advice around modes for that
+34:0434 minutes, 4 secondsfounder? The modes are often the businesses that the brand you build in the consumer space is a big mode. We saw this when um Microsoft went after search
+34:1234 minutes, 12 secondsand didn't succeed because the mode was owned by Google or when Google went after social media didn't succeed because Facebook at the time Meta had
+34:2034 minutes, 20 secondsthe mode. Look, people obsess over this and they want to win. And I want to win too. Trust me. If your vision is a vision is transformative for the world,
+34:2834 minutes, 28 secondsuh just go after it. You're not going to be the only one. People raise funding on absolutely everything. If you ask me what is the biggest flaw among young
+34:3634 minutes, 36 secondsfounders that I see in my deal flow, it's not that it's that the vision is very marginal. It's like something very very small. Uh where I feel like for
+34:4534 minutes, 45 secondsexample, I recently saw a company let's reinvent air traffic control for planes in United States. Yes, it's an important
+34:5234 minutes, 52 secondsthing to do, but your chance of building a business is effectively zero. We're in the middle of a hyperregulated field that's run by governments. Go figure.
+35:0035 minutesAnd a tiny market. Aim for something big. Aim for something large. Honestly, most people aim too low.
+35:0535 minutes, 5 secondsAnd I think Blackstone co-founder also said it is same effort to build something small versus building something big.
+35:1235 minutes, 12 secondsIt's even harder to build something small. It's harder to build something small and incremental than something big because the small and incremental. Trust me, the incumbents will know about it
+35:2035 minutes, 20 secondsand they do the same thing and they have the advantage of being the incumbents.
+35:2335 minutes, 23 secondsWhat I'm thinking as a founder, it's one thing to compete with someone who's building another restaurant. Another thing is to go against the unions or the
+35:3135 minutes, 31 secondsgovernment or whatever like because if you're building like Uber right their legal team is huge because they're dealing with governments and it's it
+35:3935 minutes, 39 secondscomes to your level of ambition but also your level of acceptance of your own mistakes.
+35:4435 minutes, 44 secondsIf you look at Udacity I would say we won and I don't think the unions won.
+35:5035 minutes, 50 secondsThey gave us a setback in California. So we abandoned California but we went to Georgia Tech and Georgia Tech is not the biggest university in the state of
+35:5835 minutes, 58 secondsGeorgia because of us and we went international with Udacity into Middle East and we materially changed lives
+36:0636 minutes, 6 secondsthere. Um the vision stands the vision that education is the most important thing we ever did for people stands.
+36:1436 minutes, 14 secondsWhat you have to be smart about that it be setbacks and for reasons that make no sense that you'll say in the beginning
+36:2236 minutes, 22 secondsthat's wrong like the customer the ecosystem are just very very different what you expect you have to understand people's psychology who the buyer and so
+36:3036 minutes, 30 secondson understand who buys your product and so on we didn't understand this in Udacity well enough in the beginning and we got bettered over time pick a vision that stands um a vision where you'd say
+36:3936 minutes, 39 secondsif if that's written on my tombstone I'm going to be so proud to be buried How do you work on your ambition?
+36:4536 minutes, 45 secondsI think this is the nice thing about Silicon Valley. You come here, a dinner conversation are largely about how you going to change the world. And there's
+36:5336 minutes, 53 secondsso many things missing in the world, right? Including current debate about poverty, really important, opportunity, really important, world peace, right?
+37:0137 minutes, 1 secondHow can we make the world safer and better for everybody? Energy, right?
+37:0537 minutes, 5 secondsCompute, data centers, really important topics. There's enough stuff to go around for anybody to pick a big idea. I think you what you mentioned now uh in
+37:1337 minutes, 13 secondsSilicon Valley you have this freshwater carp framework which I also really like. Can you talk about this?
+37:1837 minutes, 18 secondsYes, this is an childhood memory like we all have like this crazy memories of our parents. My father used to buy a carp for Christmas and there would be a life carp and we would put in our bathtub and
+37:2737 minutes, 27 secondswould swim around like crazy and we kids like we have five, six, seveny old kids would freak out of this big [laughter] carp and we would kill it and we cut it in pieces and make it for dinner on
+37:3637 minutes, 36 secondsChristmas Eve. And he would say, "Look, you should know that a carp tastes muddy because they're raised in these muddy
+37:4337 minutes, 43 secondslittle ponds, but a week before we buy it, the the fishery puts it from this muddy pond to a fresh washer pond, and then it tastes fresh. The car literally
+37:5237 minutes, 52 secondstakes on the the taste of the water it's in. And and people who fish know about this. You want the fish to be taken from
+37:5937 minutes, 59 secondsthe right correct water because it tastes like the water it comes from. And to me, that's true for humanity. Like if I'm surrounded by pessimist people, I
+38:0738 minutes, 7 secondsbecome a pessimist and there's nothing I can do about it. If I'm around aggressive people or like my language, my own language, I can tell the the
+38:1738 minutes, 17 secondscurse words I use are copied from the people that I look up to when I'm around with them. I'm tempted to say if you're around people who eat too much or drink
+38:2538 minutes, 25 secondstoo much, you you become the same. I don't know if it's entirely true, but certainly in my life that's true. Now these days I drink much much less because I'm surrounded by pretty much people who don't drink
+38:3338 minutes, 33 secondsdrinks in a se that's [laughter] great. It's good for my health. Yes. So the the the water you're in um and I go as far to say like
+38:4038 minutes, 40 secondsyou say you go to someone and and and you create your business idea and the the person just says something negative like it doesn't work or it's stupid or
+38:4838 minutes, 48 secondsit's against the people walk away. Don't try to convince this person. The person has technically insightful thoughts [snorts] like here's something you
+38:5638 minutes, 56 secondsshould know about a risk a technological hurdle something I know about sales you might not know listen but the person is
+39:0439 minutes, 4 secondslike blanket negative don't spend time it it'll impact you it impact the way you think in a negative way before we keep going can I ask you for a
+39:1339 minutes, 13 secondssmall favor if you've been enjoying this conversation I'd really appreciate you subscribing it's a free way to support me and the team behind Silicon Valley
+39:2139 minutes, 21 secondsgirl and it means a lot to was. Thank you so much. Looking at business opportunities now, can you name top three business opportunities for founders that they should be looking at?
+Chapter 11: Three business opportunities to build now
+39:3139 minutes, 31 secondsI'm a big fan of the healthcare space even though it's very hard to make true progress. Life extension, quality of
+39:3839 minutes, 38 secondslife, uh precision medicine. Uh we're going to look back and say we were in the middle ages. The holy grail of course is decomposing cell biology and
+39:4539 minutes, 45 secondsunderstand that and then be able to drive things based on a more physics biology chemistry perspective than a trial and error perspective.
+39:5439 minutes, 54 secondsTransportation is still open. Uh we still drive cars. It's insane. Flying cars are where self-driving cars were 10 years ago. So if you believe it would
+40:0240 minutes, 2 secondshave been smart to sell start a self-driving car company 10 years ago, try a flying car company or drone company. I would say um in AI um why we
+40:1140 minutes, 11 secondshave now these amazing public systems that are very wise and and I use many hours every single day. We haven't seen the same for your personal life yet.
+40:2040 minutes, 20 secondsLike a personal coach that's truly useful for you and people have tried but somehow we haven't gotten AI to the level that he really knows you and knows the people you know and can maybe
+40:2840 minutes, 28 secondsrepresent you on your behalf knows what they can disclose you cannot disclose and feel you and help you be a better human being. That's certainly something that Mark would be gantious.
+40:3840 minutes, 38 secondsHuh. Interesting. And you don't think a Frontier Lab would just easily build this because they already have all the data?
+40:4540 minutes, 45 secondsThey're getting there. I mean u when you go to open eye now it remembers my past conversations same with claude but not in the way that's proactive that comes to me that listens to me all day.
+40:5540 minutes, 55 secondsNo it's it's getting there like you see bits and pieces there's little wristband that I was sold to B to to Amazon that that listens to me and so but it's not quite there yet.
+41:0441 minutes, 4 secondsSo you think that's a legit business idea that people should be working on it and it's not in danger of being taken over by the large companies.
+41:1241 minutes, 12 secondsLook my take is just build it. I mean don't don't worry too much about the takeover part just build it if you get your brand there you build a product and
+41:1941 minutes, 19 secondsa following you have something that's very defensible what are the next like the the professions that in the next 5 years
+41:2641 minutes, 26 secondswill be automated by AI or I think the word automating is the wrong perspective because it has a zero sum feel to it like we take something away
+41:3441 minutes, 34 secondswhich one will be superpowered by AI right so for example the medical profession is being superpowered with much better diagnostic techniques today and much better note-taking techniques
+41:4341 minutes, 43 secondsAnd that to me means not that we cannot cut doctors. It means that doctors are universally more available to the world.
+41:5041 minutes, 50 secondsAnd if you go a little step further and look at what you can do for foreign countries in India, I happen to know that there's one opthalmologist, one eye
+41:5841 minutes, 58 secondsdoctor per 50,000 people. That's not because the doctors are wrong, but there's not enough of those. In North America and United States, we have about
+42:0742 minutes, 7 seconds10,000 dermatologists. There's way too few dermatologists for what we actually need. There's and of course little bit further education. There's way too few
+42:1442 minutes, 14 secondsteachers. We know that teacher with six students is better than teacher with 30 students. I think what we will see is that the the super specialists that
+42:2242 minutes, 22 secondsreally specialize on repetitive things, they will find themselves that the repetitive things are better handled by the machines. For example, lawyers who
+42:3042 minutes, 30 secondsdraft documents and do research, pilots like myself who fly aircraft or taxi drivers. There's a number of professions
+42:3742 minutes, 37 secondsand and and funnily enough it's software engineers like the crown of Silicon Valley is under attack because now the new program language is English and and everybody can be a software engineer.
+42:4742 minutes, 47 secondsThat wasn't the case before. So we see a lot of automation in that space. To me that doesn't mean we're taking jobs away. It means we are empowering those professions. They have more impact.
+42:5642 minutes, 56 secondsSoftware engineers as well.
+42:5742 minutes, 57 secondsYeah 100%. So I spent about 3 to four hours a day now writing software. And 5 years ago, I spent exactly zero hours a
+43:0543 minutes, 5 secondsmonth writing software. The innovation cycles are much faster now, right? So I can build in a month what would previously take me a year. I can build on a shoestring budget what previously
+43:1443 minutes, 14 secondswould take me a real budget. And if you look back at software engineering, it was ridiculous what we did. Like we had to learn an API like for those of you API is application program interface.
+43:2443 minutes, 24 secondsExactly. Like what is the argument number two and number three and number four? And if you get one wrong thing just crashes in your face, right? And then you would go to manuals, figure out
+43:3243 minutes, 32 secondswhat it or ask your colleagues, you go to like online resources. And now you just tell go figure it out. And it does
+43:4043 minutes, 40 secondsit by itself. And we look at what it actually does. It's all the boring stuff it does. Like the stuff I don't want to do.
+Chapter 12: Teaching your kids grit
+43:4543 minutes, 45 secondsAnd you mentioned the most important thing is grit. How do you teach your kids grit?
+43:5043 minutes, 50 secondsThat's like that. I would love every listener to to pick this up. Grit is hard. Grit just means whatever you begin, you have to finish. If you go to
+43:5743 minutes, 57 secondscollege, finish your degree. Honestly, in my books, if you decide to build a company, build the company.
+44:0244 minutes, 2 secondsDon't walk away halfway in between. It's really important because the people who win are the people who see it through.
+44:0844 minutes, 8 secondsBy and large, we tell ourselves the tale of the wound kint, but the reality is everything is hard or easy depending how
+44:1544 minutes, 15 secondsyou define it. So, for me, I mean, I have four kids. I'm doing okay. Um, my oldest is now in college. Um, he's going
+44:2344 minutes, 23 secondsto test his grit. He's become very gritful in the last year. Before that, it was hard for me to seem not quite as focused, but he found his passion which
+44:3144 minutes, 31 secondsis making music and he's very good at this. I think the Yeah, if you ask myself, I would love for all my kids to be able to stick something through and
+44:3844 minutes, 38 secondsand then learn that. How to teach it? I don't know.
+44:4144 minutes, 41 secondsAnd I totally agree. Grit, being hardworking, being responsible, and making sure you finish things so important. And also like learning to
+44:4944 minutes, 49 secondswork hard from early age is so so this is what got me here because my parents were like you just work like 9 to9. I was busy. Um, and I'm trying to teach
+44:5844 minutes, 58 secondskids that as well, but I'm sometimes thinking if I'm pushing too hard on.
+45:0145 minutes, 1 secondWe live in a bizarre bubble in Silicon Valley where like everything is being taken care of. That's not true for the rest of this country. Uh, I do worry about my kids being in a bubble, right?
+45:0945 minutes, 9 secondsSo, fly my own plane. Like, what a bubble is that? In terms of grit, my observation with kids has been now that I have multiple data points that at some
+45:1745 minutes, 17 secondspoint it just gets them. There's something they're passionate about, really passionate about. And then as a parent, our job is to just support their passion. Even the passion if you don't
+45:2545 minutes, 25 secondslike it like I would love my oldest son to be a software engineer and never told him this and just don't listen any but he's passion about music and I love his
+45:3345 minutes, 33 secondspassion I did whatever I could to support his passion I bought him equipment and so on to make sure that he can do this that moment occurs to all of us at some point in our lives might not
+45:4145 minutes, 41 secondsbe the 5-year-old because 5-year-olds notoriously they don't stick with stuff maybe they're 10 years old whatever the age is.
+45:4745 minutes, 47 secondsYeah, maybe they're 18.
+45:4845 minutes, 48 secondsI really like that you said you don't own a house and that you're renting. Uh, I'm also renting for my grandparents.
+45:5645 minutes, 56 secondsThat means I'm homeless. That's like equal because in Soviet Union, like you get an apartment, that's your castle. Yeah.
+46:0246 minutes, 2 secondsUm, so, and I know a lot of people who move to Silicon Valley, they're renting.
+46:0646 minutes, 6 secondsNot because they don't want a house, they can't afford a house, but I really like that this is not a motivation for you. My partner Darene really opened my eyes.
+46:1446 minutes, 14 secondsUh before I met her, I was more into possessions and she did the proverbial experiences that many of the millennials
+46:2246 minutes, 22 secondsreally emphasize. And if you think about possessions, it's basically a safe sequence of experiences, right? So the
+46:3146 minutes, 31 secondsthe house ownership means you have the house 10, 15, 20 years from now. Whereas a rental house you might not. So you get
+46:3746 minutes, 37 secondssafety, but also makes the uh experience more repetitive. And repetitive experiences to me they wear they become
+46:4546 minutes, 45 secondsless interesting. They they live le less if you if you're forced to move around say every 2 years you might hate it but
+46:5246 minutes, 52 secondstrust me you live [snorts] because every single time there's new things you have new problems you have to solve new skills to pick up new things to learn about the safe thing to me is
+47:0147 minutes, 1 secondthe boring thing where you basically throw your life away. Sorry. And I know I'm surrounded by people from my high school that all have a safe job, right?
+47:0947 minutes, 9 secondsAnd tenure at university is the safest thing ever, right? Why would you not want to have tenure at Stanford? But to me, it's the the sizzle of the unknown that makes life really interesting.
+Chapter 13: Reinvent your life every seven years
+47:2047 minutes, 20 secondsI really really like it. And my mom taught me this like she told me every seven years you have to have a big change in your life.
+47:2847 minutes, 28 secondsLike she moved to Thailand 5 years ago. That number is a great number. Yeah.
+47:3247 minutes, 32 secondsSeven years is also my constantly. It was seven years at Carnegie Melon. It was seven years at Stanford, seven years at Google. Completely randomly. Yes.
+47:3947 minutes, 39 secondsYeah. Because then by 5 years you figure out the game and then it gets boring, right? And then you need to switch.
+47:4447 minutes, 44 secondsYeah. We grow. This is the what's called the growth mindset. We to kids in school we all tell them have a growth mindset and you look in the mirror and say do we
+47:5347 minutes, 53 secondshave a growth mindset? Right. What does it take to have a growth mindset? It means you're exposing yourself to situations that are effectively scary to
+48:0148 minutes, 1 secondyou. They're new to you. Right? And if you don't do this, you don't have a growth mindset. You're not going to grow. And in my world in Silicon Valley, I can tell you the people are flatlined.
+48:1048 minutes, 10 secondsThey could be very good. They could be like world-class people. They stay flatlined. The people who are willing to grow are the ones that put themselves into uncomfortable situations. They quit
+48:1848 minutes, 18 secondstheir job, take a new situation, and then they learn from this and become stronger.
+48:2348 minutes, 23 secondsThank you so much. Thank you for making us feel better about our mistakes, about constant change, about instability. I think looking at all of this from
+48:3148 minutes, 31 secondsanother perspective really helps you go through turbulent times.
+48:3548 minutes, 35 secondsLook, anybody on the show, please make your Tuesday a no fear, no bad intention Tuesday. Just try it out once. In the
+48:4248 minutes, 42 secondsend of a day, ask yourself, did you like it or not? And I know it's hard, but just one day. Okay? So, one day you could do this and try this out and if it works, next Tuesday, a week from now, do
+48:5148 minutes, 51 secondsit again. And then tell your people around you, this is my plan. Every Tuesday, I'm going to be a nice human being, curious, open-minded, and I assume good intentions and have no fear.
+48:5948 minutes, 59 secondsThank you so much, Sebastian. It was amazing. If you've enjoyed my conversation with Sebastian, I honestly think it was one of the best on this channel. What do you think? Let me know
+49:0749 minutes, 7 secondsin the comments. I have another one for you, which was also brilliant with Marissa Mayor. She was Google's 20th employee and their first female engineer. And later, she ran Yahoo. We
+49:1649 minutes, 16 secondstalked about why her engineers don't write code by hand anymore. AI agents do it for them. And about the career rules she's followed her whole life. Always
+49:2449 minutes, 24 secondspick the thing you feel a little not ready for. I think you'll love it. It's right here.
+
+Sync to video time

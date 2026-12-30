@@ -46,6 +46,13 @@ export const DraftSchema = z.object({
 });
 export type Draft = z.infer<typeof DraftSchema>;
 
+/** Whether one part differs between two versions of a post. Part 0 is the intro. */
+export function partChanged(a: Draft, b: Draft, n: number): boolean {
+  if (n === 0) return a.intro !== b.intro;
+  const [x, y] = [a.sections[n - 1], b.sections[n - 1]];
+  return x?.heading !== y?.heading || x?.body !== y?.body;
+}
+
 const lines = z.array(z.string()).default([]);
 /** What a fair article about the video must keep. */
 export const NotesSchema = z.object({ presenter: z.string().default(""), disputed: lines, replies: lines, others: lines, interests: lines, figures: lines });
@@ -56,6 +63,8 @@ export const CheckInputSchema = InputSchema.extend({
   /** Posts written before this was required have none. */
   audience: z.string().trim().max(2000),
   model: z.string().max(200),
+  /** Checks only these sections, such as one that was just edited. */
+  only: z.array(z.number().int().min(0).max(8)).min(1).max(9).optional(),
   source: z.object({ title: z.string().max(500), channel: z.string().max(500), url: z.string().max(500) }),
   draft: z.object({
     intro: z.string().max(50_000),

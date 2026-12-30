@@ -1,3 +1,4 @@
+import { refind } from "./transcript";
 import type { Draft, Input, Result } from "./types";
 
 export type Form = Omit<Input, "clientId"> & {
@@ -8,7 +9,14 @@ export type Form = Omit<Input, "clientId"> & {
   heardUrl: string;
 };
 /** audio is set when the post was written from podcast audio, so its timestamps belong to that file. */
-export type Ready = { result: Result; original: Draft; videoId: string; audio?: string; checking?: boolean };
+export type Ready = {
+  result: Result;
+  /** The text that was last checked. */
+  original: Draft;
+  /** The text as it was first written, for undoing edits. Older posts have none. */
+  written?: Draft;
+  videoId: string; audio?: string; checking?: boolean;
+};
 export type Post = { id: string; at: number; form: Form; slots: Ready[]; /** Captions fetched for this post. Pasted text is in form. */ transcript?: string };
 type Settings = { lang?: string; form?: Partial<Form>; current?: string | null; slots?: Ready[] };
 
@@ -67,7 +75,9 @@ export function loadAll(): { lang?: string; form: Form; current: string | null; 
     for (const key of Object.keys(localStorage)) {
       const post = key.startsWith(POST) ? read<Post>(key) : null;
       // A check that was running when the page closed is not running now.
-      if (post?.slots?.[0]?.result?.draft?.titles) posts.push({ ...post, slots: post.slots.map((s) => ({ ...s, checking: false })) });
+      if (!post?.slots?.[0]?.result?.draft?.titles) continue;
+      const transcript = post.form?.transcript || post.transcript || "";
+      posts.push({ ...post, slots: post.slots.map((s) => ({ ...s, checking: false, result: { ...s.result, claims: refind(s.result.claims, transcript) } })) });
     }
   } catch {}
   posts.sort((a, b) => b.at - a.at);

@@ -1,8 +1,9 @@
 import type { Claim, RawClaim } from "./types";
 
-const STAMP = /^\s*[[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*/;
-// YouTube sometimes copies a spoken form of the timestamp on its own line.
-const SPOKEN = /^\s*(?:\d+ hours?,? ?)?(?:\d+ minutes?,? ?)?(?:\d+ seconds?)?\s*$/i;
+const STAMP = /^\s*([[(]?)((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*/;
+const CHAPTER = /^\s*chapter \d+\s*:/i;
+/** Notes such as [music] and [laughter]. */
+const TAG = /\[[^\]\d]{0,30}\]/g;
 
 const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -31,37 +32,76 @@ export function formatSegments(segments: { text: string; offset: number }[]): st
 const norm = (s: string) => decodeEntities(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const toSeconds = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
 
-/** Lets us look a quote up in the transcript, ignoring timestamps, case and punctuation. */
-export function indexTranscript(transcript: string) {
-  let text = "";
-  let current: number | null = null;
-  const marks: { at: number; seconds: number }[] = [];
+export type Segment = { seconds: number | null; text: string };
+
+/** Text copied from YouTube's transcript panel has the time again in words, stuck to what is said: "0:077 secondsThis is". */
+function spoken(total: number): RegExp {
+  if (!total) return /^0 seconds(?=\S|\s*$)/i;
+  const units = [[Math.floor(total / 3600), "hour"], [Math.floor(total / 60) % 60, "minute"], [total % 60, "second"]] as const;
+  const words = units.map(([n, unit]) => (n ? `${n} ${unit}${n === 1 ? "" : "s"},?\\s*` : `(?:0 ${unit}s,?\\s*)?`));
+  // With a space after it, it is something the speaker said, such as "7 seconds later".
+  return new RegExp(`^${words.join("")}(?<!\\s)(?=\\S|\\s*$)`, "i");
+}
+
+/** What was said and when, without timestamps, chapter headings and tags. */
+export function parseTranscript(transcript: string): Segment[] {
+  const segments: Segment[] = [];
+  let seconds: number | null = null;
+  let pasted = false;
   for (let line of transcript.split(/\r?\n/)) {
     const m = line.match(STAMP);
     if (m) {
-      current = toSeconds(m[1]);
-      marks.push({ at: text.length, seconds: current });
+      seconds = toSeconds(m[2]);
+      pasted = !m[1];
       line = line.slice(m[0].length);
-    }
-    if (SPOKEN.test(line)) continue;
-    text += norm(line);
+    } else if (CHAPTER.test(line)) continue;
+    if (pasted && seconds !== null) line = line.trimStart().replace(spoken(seconds), "");
+    const text = line.replace(TAG, " ").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    pasted = false;
+    segments.push({ seconds, text });
   }
-  return (quote: string): { found: boolean; seconds: number | null } => {
-    const whole = norm(quote);
-    let at = whole.length >= 6 ? text.indexOf(whole) : -1;
-    if (at < 0) {
-      // The checker sometimes joins sentences from different places. Then every one of them has to be there.
-      const pieces = quote.split(/\.{3}|[….!?。！？]/).map(norm).filter(Boolean);
-      if (pieces.length > 1 && pieces.every((p) => p.length >= 12 && text.includes(p))) at = text.indexOf(pieces[0]);
+  return segments;
+}
+
+/** Lets us look a quote up in the transcript, ignoring case, punctuation and spacing. */
+export function indexTranscript(transcript: string) {
+  let text = "";
+  const marks: { at: number; seconds: number | null }[] = [];
+  for (const s of parseTranscript(transcript)) {
+    marks.push({ at: text.length, seconds: s.seconds });
+    text += norm(s.text);
+  }
+
+  /** Where the pieces begin, if all of them are there in this order. Neighbouring pieces are tried together first. */
+  const inOrder = (pieces: string[], from: number): number => {
+    for (let n = pieces.length; n > 0; n--) {
+      const run = pieces.slice(0, n).join("");
+      if (run.length < 12) return -1; // Too short to prove anything.
+      const at = text.indexOf(run, from);
+      if (at >= 0 && (n === pieces.length || inOrder(pieces.slice(n), at + run.length) >= 0)) return at;
     }
-    if (at < 0) return { found: false, seconds: null };
-    let seconds: number | null = null;
-    for (const mark of marks) {
-      if (mark.at > at) break;
-      seconds = mark.seconds;
-    }
-    return { found: true, seconds };
+    return -1;
   };
+
+  return (quote: string): { found: boolean; seconds: number | null } => {
+    const said = parseTranscript(quote).map((s) => s.text).join(" ");
+    const whole = norm(said);
+    let at = whole.length >= 6 ? text.indexOf(whole) : -1;
+    if (at < 0) at = inOrder(said.split(/\.{3}|[….!?。！？]/).map(norm).filter(Boolean), 0);
+    if (at < 0) return { found: false, seconds: null };
+    return { found: true, seconds: marks.findLast((m) => m.at <= at)?.seconds ?? null };
+  };
+}
+
+/** Looks again for quotes that an earlier version of the search missed. */
+export function refind(claims: Claim[], transcript: string): Claim[] {
+  if (!transcript || claims.every((c) => c.status !== "unverified")) return claims;
+  const find = indexTranscript(transcript);
+  return claims.map((c) => {
+    const hit = c.status === "unverified" ? find(c.quote) : null;
+    return hit?.found ? { ...c, status: "supported", seconds: hit.seconds } : c;
+  });
 }
 
 /** The model's word is not enough: its quote has to exist in the transcript. */

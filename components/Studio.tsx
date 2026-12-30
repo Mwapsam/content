@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { post } from "@/lib/client";
 import { text, type Lang, type T } from "@/lib/text";
 import { blank, deletePost, loadAll, newId, savePost, saveSettings, type Form, type Post, type Ready } from "@/lib/storage";
-import { TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Event, type Heard, type Result, type Stage } from "@/lib/types";
+import { partChanged, TRANSCRIPT_MAX, TRANSCRIPT_MIN, youtubeId, type Claim, type Draft, type Event, type Heard, type Result, type Stage } from "@/lib/types";
 import { Composer, type Errors } from "./Composer";
 import { DraftView } from "./DraftView";
 import { Progress } from "./Progress";
@@ -13,6 +13,12 @@ import { Saved } from "./Saved";
 type Slot = { stage: Stage } | { failed: string } | Ready;
 
 const needsPaste = ["nocaptions", "unavailable", "blocked", "network", "toolong", "geminikey", "geminibusy", "geminifailed", "geminislow", "noprotect"];
+/** Takes the listed parts from one version of a post and the rest from another. */
+const mergeParts = (into: Draft, from: Draft, parts: number[]): Draft => ({
+  ...into,
+  intro: parts.includes(0) ? from.intro : into.intro,
+  sections: into.sections.map((s, i) => (parts.includes(i + 1) ? from.sections[i] : s)),
+});
 const isReady = (s: Slot | undefined): s is Ready => !!s && "result" in s;
 
 function problems(f: Form, t: T) {
@@ -42,6 +48,8 @@ export function Studio() {
   const [run, setRun] = useState<{ since: number; videoId: string; pasted: boolean } | null>(null);
   const [checkSince, setCheckSince] = useState(0);
   const [checkFailure, setCheckFailure] = useState<{ tab: number; code: string } | null>(null);
+  /** Edited parts waiting for a check of their own. */
+  const [queue, setQueue] = useState<{ tab: number; part: number }[]>([]);
   const abort = useRef<AbortController | null>(null);
   /** Gemini's last transcript. Trying again, or writing in the other language, need not spend its limit twice. */
   const listened = useRef<{ videoId: string; transcript: string; heard: Heard } | null>(null);
@@ -158,7 +166,7 @@ export function Studio() {
           setComposing(false);
           setCurrent({ id: newId(), at: Date.now(), form, transcript });
         }
-        put(ev.index, () => ({ result, original: result.draft, videoId, audio, checking: ev.type === "draft" }));
+        put(ev.index, () => ({ result, original: result.draft, written: result.draft, videoId, audio, checking: ev.type === "draft" }));
         if (ev.type === "draft") checks.push(check(ev.index, result, form, transcript, control.signal));
       }
     };
@@ -181,15 +189,18 @@ export function Studio() {
 
   const slot = slots[tab];
 
-  /** Checks one draft's claims, and leaves its text alone. */
-  async function check(index: number, { draft, model, source }: Result, details: Form, transcript: string | undefined, signal: AbortSignal) {
+  /** Checks one draft's claims, or only those in some parts, and leaves its text alone. */
+  async function check(index: number, { draft, model, source }: Result, details: Form, transcript: string | undefined, signal: AbortSignal, only?: number[]) {
     const update = (d: Partial<Ready>, claims?: Claim[]) =>
-      setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, ...d, ...(claims && { result: { ...s.result, claims, checked: true } }) } : s)));
+      setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, ...d, ...(claims && {
+        original: only ? mergeParts(s.original, draft, only) : draft,
+        result: { ...s.result, claims: only ? [...s.result.claims.filter((c) => !only.includes(c.section)), ...claims] : claims, checked: true },
+      }) } : s)));
     let code: string | null = null;
     let done = false;
     const body = {
       ...details, clientId: "cheng", transcript: details.transcript || transcript || "",
-      model, source, draft: { intro: draft.intro, sections: draft.sections },
+      model, source, only, draft: { intro: draft.intro, sections: draft.sections },
     };
     const failed = await post("/api/check", body, signal, (ev) => {
       if (ev.type === "material") setCurrent((c) => c && { ...c, transcript: ev.transcript });
@@ -197,7 +208,7 @@ export function Studio() {
       // From here on, "edited" means edited since this check.
       if (ev.type === "checked") {
         done = true;
-        update({ original: draft }, ev.claims);
+        update({}, ev.claims);
       }
     });
     update({ checking: false });
@@ -205,19 +216,29 @@ export function Studio() {
     if (code && !signal.aborted) setCheckFailure({ tab: index, code });
   }
 
-  /** Checks the post as it reads now. */
-  async function recheck() {
+  /** Checks the post as it reads now, or only some parts of it. */
+  async function recheck(index = tab, only?: number[]) {
+    const slot = slots[index];
     if (busy || !current || !isReady(slot)) return;
     const control = new AbortController();
     abort.current = control;
-    const index = tab;
     setCheckFailure(null);
     setCheckSince(Date.now());
     setRun({ since: Date.now(), videoId: slot.videoId, pasted: true });
     setSlots((all) => all.map((s, i) => (i === index && isReady(s) ? { ...s, checking: true } : s)));
-    await check(index, slot.result, current.form, current.transcript, control.signal);
+    await check(index, slot.result, current.form, current.transcript, control.signal, only);
     setRun(null);
   }
+  // An edited part is checked by itself once its editor closes. If a check is running, it waits for that.
+  useEffect(() => {
+    if (busy || !queue.length) return;
+    const index = queue[0].tab;
+    const s = slots[index];
+    setQueue(queue.filter((q) => q.tab !== index));
+    if (!isReady(s) || !s.result.checked) return;
+    const parts = [...new Set(queue.filter((q) => q.tab === index).map((q) => q.part))].filter((n) => partChanged(s.result.draft, s.original, n));
+    if (parts.length) void recheck(index, parts);
+  });
   const checkError = (code: string) =>
     needsPaste.includes(code) ? t.c_transcript : t[`c_${code}` as keyof T] ?? (code === "upstream" ? t.c_upstream : t[`f_${code}` as keyof T] ?? t.c_upstream);
   const view = busy && !hasPost ? "progress" : composing || !hasPost ? "composer" : "post";
@@ -262,9 +283,9 @@ export function Studio() {
       )}
       {view === "post" && (isReady(slot) ? (
         <DraftView
-          key={tab} t={t} lang={lang} result={slot.result} original={slot.original} videoId={slot.videoId} audio={slot.audio}
+          key={tab} t={t} lang={lang} result={slot.result} original={slot.original} written={slot.written ?? slot.original} videoId={slot.videoId} audio={slot.audio}
           checkingSince={busy && slot.checking ? checkSince : null} tabs={tabs} onStop={stop}
-          checkError={checkFailure?.tab === tab ? checkError(checkFailure.code) : null} onCheck={recheck}
+          checkError={checkFailure?.tab === tab ? checkError(checkFailure.code) : null} onCheck={() => recheck()} onEdited={(part) => setQueue((q) => [...q, { tab, part }])}
           onChange={(update) => setSlots((all) => all.map((s, i) => (i === tab && isReady(s) ? { ...s, result: update(s.result) } : s)))}
         />
       ) : (
