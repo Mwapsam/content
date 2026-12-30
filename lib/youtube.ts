@@ -11,10 +11,10 @@ import { WorkflowError } from "./nvidia";
 import { fetchRetry } from "./retry";
 import { formatSegments } from "./transcript";
 export { formatSegments };
-import { TRANSCRIPT_MAX, youtubeId, type Input, type Source } from "./types";
+import { TRANSCRIPT_MAX, youtubeId, type Input, type Prep, type Source } from "./types";
 
 type Track = { languageCode?: string; kind?: string };
-export type Material = { transcript: string; source: Source };
+export type Material = { transcript: string; source: Source; prep?: Prep };
 
 const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const base = (code?: string) => code?.split("-")[0];
@@ -90,6 +90,18 @@ async function lookUp(id: string, signal: AbortSignal): Promise<Source> {
   } catch {
     signal.throwIfAborted();
     return source;
+  }
+}
+
+/** The description often spells the names right. Nice to have, so a failure is not an error. */
+export async function describeVideo(url: string, signal: AbortSignal): Promise<string> {
+  try {
+    const res = await fetch(watchUrl(youtubeId(url)!), { signal: AbortSignal.any([signal, AbortSignal.timeout(6_000)]), headers: { "Accept-Language": "en" } });
+    const found = (await res.text()).match(/"shortDescription":("(?:[^"\\]|\\.)*")/);
+    return found ? String(JSON.parse(found[1])).slice(0, 3000) : "";
+  } catch {
+    signal.throwIfAborted();
+    return "";
   }
 }
 

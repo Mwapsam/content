@@ -3,10 +3,12 @@ import { z } from "zod";
 import { getClient, type Client } from "@/clients";
 import { completeJson, WorkflowError } from "./nvidia";
 import { wait } from "./retry";
-import { checkPrompt, draftPrompt, notesPrompt } from "./prompts";
+import { leftOut, reports, sentencesOf, type Sentence } from "./sentences";
+import { checkPrompt, draftPrompt, namesPrompt, notesPrompt, reviewPrompt } from "./prompts";
 import { verifyClaims } from "./transcript";
-import { claimsSchema, DraftSchema, NotesSchema, VIEW_GAP, type CheckInput, type Draft, type Event, type Input, type RawClaim, type Result } from "./types";
-import { getMaterial, type Material } from "./youtube";
+import { CheckSchema, claimsSchema, DoubtsSchema, DraftSchema, NotesSchema, ReviewSchema, VIEW_GAP, type CheckInput, type Draft, type Event, type Input, type RawClaim, type Result } from "./types";
+import { alike, prepare } from "./prepare";
+import { describeVideo, getMaterial, type Material } from "./youtube";
 
 type Emit = (event: Event) => void;
 
@@ -24,7 +26,7 @@ function toResult(model: string, draft: Draft, claims: RawClaim[] | undefined, i
     source: material.source,
     draft: { ...draft, sections, tags: draft.tags.map((t) => t.replace(/#/g, "").trim()).filter(Boolean) },
     pick: 0,
-    claims: verifyClaims(claims ?? [], material.transcript),
+    claims: verifyClaims(claims ?? [], material.transcript, material.prep),
     checked: !!claims,
   };
 }
@@ -35,7 +37,6 @@ const configuredModels = () =>
 async function checkClaims(
   model: string, draft: Pick<Draft, "intro" | "sections">, input: Pick<Input, "language" | "view">, material: Material, signal: AbortSignal, only?: number[],
 ): Promise<RawClaim[]> {
-  const schema = claimsSchema(draft.sections.length);
   const checker = process.env.NVIDIA_CHECK_MODEL || model;
   // Thinking mode is off: it can spend minutes on two sections. The prompt asks for a reason with each claim instead.
   // Short replies finish sooner and are less likely to be cut off than one long one, so check a few sections at a time.
@@ -44,37 +45,115 @@ async function checkClaims(
   const stop = new AbortController();
   const either = AbortSignal.any([signal, stop.signal]);
 
-  const checkGroup = async (sections: number[]) => {
+  const ask = async (sentences: Sentence[], missed?: Map<string, string[]>) => {
     for (let n = 1; ; n++) {
       try {
-        const { claims } = await completeJson(checker, checkPrompt(draft, input, material, sections), schema, { thinking: false, signal: either });
-        return claims.filter((c) => sections.includes(c.section));
+        const { claims } = await completeJson(checker, checkPrompt(draft, input, material, sentences, missed), CheckSchema, { thinking: false, signal: either, temperature: 0.2 });
+        return new Map(sentences.map((s) => [s.id, claims.filter((c) => c.at.replace(/[[\]\s]/g, "") === s.id).map(
+          ({ at: _, kind, changed, ...c }): RawClaim => ({
+            ...c, section: s.section, opinion: kind === "none",
+            // A host who states a fact about the guest is not passing on anybody's words.
+            secondhand: c.secondhand && reports(c.claim),
+            problem: c.problem || changed.join("; "),
+          }))]));
       } catch (e) {
         either.throwIfAborted();
         const lasting = e instanceof WorkflowError && e.code !== "busy" && e.code !== "upstream";
         if (lasting || n === 3) throw e;
-        console.warn(`[check] sections ${sections.join()}: attempt ${n} of 3 failed: ${String(e).slice(0, 200)}`);
+        console.warn(`[check] ${sentences[0].id} to ${sentences.at(-1)!.id}: attempt ${n} of 3 failed: ${String(e).slice(0, 200)}`);
         await wait(n * 10_000, either);
       }
     }
   };
+  const checkGroup = async (sections: number[]) => {
+    const sentences = sentencesOf(draft, sections);
+    if (!sentences.length) return [];
+    const found = await ask(sentences);
+    // The model sometimes drops a sentence, or only its "he admitted". Ask for those again, then say what is still missing.
+    const gaps = () => new Map(sentences.map((s) => [s.id, leftOut(s, found.get(s.id)!)] as const).filter(([, words]) => words.length));
+    const missed = gaps();
+    if (missed.size) {
+      const again = await ask(sentences.filter((s) => missed.has(s.id)), missed).catch((e) => {
+        either.throwIfAborted();
+        console.warn(`[check] could not ask again: ${String(e).slice(0, 200)}`);
+        return new Map<string, RawClaim[]>();
+      });
+      for (const s of sentences) {
+        const claims = again.get(s.id);
+        if (claims?.length && leftOut(s, claims).length <= missed.get(s.id)!.length) found.set(s.id, claims);
+      }
+    }
+    const flagged = [...found.values()].flat().filter((c) => !c.opinion && (!c.supported || c.problem));
+    if (flagged.length) {
+      // Without a second look, every flag stays.
+      const { verdicts } = await completeJson(checker, reviewPrompt(flagged, input, material), ReviewSchema, { thinking: false, signal: either, temperature: 0.2, max_tokens: 6000 }).catch((e) => {
+        either.throwIfAborted();
+        console.warn(`[check] review: ${String(e).slice(0, 200)}`);
+        return { verdicts: [] };
+      });
+      for (const { n, misleads, why } of verdicts) {
+        const c = flagged[n - 1];
+        if (c) Object.assign(c, misleads ? { supported: false, problem: why || c.problem } : { supported: true, problem: "" });
+      }
+    }
+    const still = gaps();
+    return sentences.flatMap((s): RawClaim[] => [
+      ...found.get(s.id)!,
+      ...(still.has(s.id) ? [{ section: s.section, claim: s.text, supported: false, quote: "", skipped: true }] : []),
+    ]);
+  };
   try {
-    return (await Promise.all(groups.map(checkGroup))).flat();
+    const claims = (await Promise.all(groups.map(checkGroup))).flat();
+    // The video's own title and channel settle how a name is spelt.
+    const known = `${material.source.title} ${material.source.channel}`;
+    const names = [...new Set(claims.flatMap((c) => c.names ?? []))].filter((n) => !known.includes(n));
+    if (!names.length) return claims;
+    const { doubts } = await completeJson(checker, namesPrompt(names, input, material), DoubtsSchema, { thinking: false, signal: either, temperature: 0.2 }).catch((e) => {
+      either.throwIfAborted();
+      // The page still lists every name to check, so the rest of the check is worth keeping.
+      console.warn(`[check] names: ${String(e).slice(0, 200)}`);
+      return { doubts: [] };
+    });
+    // Each doubt is shown once, where the post first uses the name.
+    const same = (a: string, b: string) => a.toLowerCase().replace(/\W/g, "") === b.toLowerCase().replace(/\W/g, "");
+    for (const { name, wrong, likely, why } of doubts) {
+      // A name that was just corrected in the captions is right, whatever the captions say.
+      const settled = material.prep?.fixes.some((f) => f.sure && name.includes(f.right));
+      const misheard = alike(name, likely) && !material.transcript.includes(name) && material.transcript.includes(likely);
+      if (!wrong || !likely || settled || misheard || same(name, likely)) continue;
+      const first = claims.find((c) => c.names?.includes(name) && c.claim.includes(name));
+      if (first) first.doubt = [first.doubt, `${name} → ${likely}? ${why}`].filter(Boolean).join(" ");
+    }
+    return claims;
   } catch (e) {
     stop.abort(); // Without every section there is no check, so the rest need not go on.
     throw e;
   }
 }
 
+/** Without this the post can still be written and checked, only with less to go on. */
+async function withPrep(material: Material, url: string, model: string, emit: Emit, signal: AbortSignal): Promise<Material> {
+  try {
+    const prep = await prepare(model, material, await describeVideo(url, signal), signal);
+    emit({ type: "prep", prep });
+    return { ...material, prep };
+  } catch (e) {
+    signal.throwIfAborted();
+    console.warn(`[prepare] ${String(e).slice(0, 200)}`);
+    return material;
+  }
+}
+
 export async function runCheck(input: CheckInput, emit: Emit, signal: AbortSignal) {
   // Posts saved before transcripts were kept have none, so ask YouTube again.
-  const material = input.transcript ? { transcript: input.transcript, source: input.source } : await getMaterial(input, signal);
+  let material: Material = input.transcript ? { transcript: input.transcript, source: input.source } : await getMaterial(input, signal);
   if (!input.transcript) emit({ type: "material", transcript: material.transcript });
   // The browser names the model that wrote the post. Only a configured one may be used.
   const models = configuredModels();
   const model = models.includes(input.model) ? input.model : models[0];
+  material = input.prep ? { ...material, prep: input.prep } : await withPrep(material, input.videoUrl, process.env.NVIDIA_CHECK_MODEL || model, emit, signal);
   const claims = await checkClaims(model, input.draft, input, material, signal, input.only);
-  emit({ type: "checked", claims: verifyClaims(claims, material.transcript) });
+  emit({ type: "checked", claims: verifyClaims(claims, material.transcript, material.prep) });
 }
 
 export async function runWorkflow(input: Input, emit: Emit, signal: AbortSignal) {
@@ -82,11 +161,13 @@ export async function runWorkflow(input: Input, emit: Emit, signal: AbortSignal)
   if (!client) throw new WorkflowError("config", "unknown client");
 
   if (!input.transcript) emit({ type: "stage", index: 0, stage: "fetching" });
-  const material = await getMaterial(input, signal, () => emit({ type: "stage", index: 0, stage: "listening" }));
+  let material = await getMaterial(input, signal, () => emit({ type: "stage", index: 0, stage: "listening" }));
   if (!input.transcript) emit({ type: "material", transcript: material.transcript, heard: material.source.heard });
+  const models = configuredModels();
+  if (!input.transcript) emit({ type: "stage", index: 0, stage: "drafting" });
+  if (process.env.NVIDIA_API_KEY) material = await withPrep(material, input.videoUrl, models[0], emit, signal);
   if (process.env.N8N_WEBHOOK_URL) return runN8n(client, input, material, emit, signal);
 
-  const models = configuredModels();
   emit({ type: "start", count: models.length });
 
   await Promise.all(

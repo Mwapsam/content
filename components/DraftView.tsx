@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { postHtml, postMarkdown, toHtml } from "@/lib/markdown";
 import type { Lang, T } from "@/lib/text";
-import { partChanged, VIEW_GAP, type Claim, type Draft, type Result } from "@/lib/types";
+import { partChanged, VIEW_GAP, type Claim, type Draft, type Prep, type Result } from "@/lib/types";
 import { clock, Copy, Elapsed } from "./ui";
 
 type Props = {
   t: T; lang: Lang; result: Result; original: Draft; written: Draft; videoId: string;
+  /** Words the captions got wrong. */
+  fixes: Prep["fixes"];
   /** The podcast file whose clock the timestamps follow. Without it they are the video's. */
   audio?: string;
   /** When the check began, or null when none is running. */
@@ -21,11 +23,11 @@ type Props = {
   onChange: (update: (r: Result) => Result) => void;
 };
 
-const flagged = (c: Claim) => c.status !== "supported";
+const flagged = (c: Claim) => (c.status !== "supported" && c.status !== "opinion") || !!c.secondhand || !!c.order || !!c.doubt || !!c.from;
 /** Browsers without field-sizing need a sensible height to start from. */
 const rowsFor = (s: string) => s.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 75)), 1);
 
-export function DraftView({ t, lang, result, original, written, videoId, audio, checkingSince, tabs, checkError, onCheck, onStop, onEdited, onChange }: Props) {
+export function DraftView({ t, lang, result, original, written, fixes, videoId, audio, checkingSince, tabs, checkError, onCheck, onStop, onEdited, onChange }: Props) {
   const { draft, claims, checked, source, pick } = result;
   const [editing, setEditing] = useState<number | null>(null);
   const [playing, setPlaying] = useState<{ at: number; from: HTMLElement } | null>(null);
@@ -74,6 +76,14 @@ export function DraftView({ t, lang, result, original, written, videoId, audio, 
     if (playing) dock.current?.focus({ preventScroll: true });
   }, [playing]);
 
+  /** A claim whose only trouble is a warning is not called unsupported. */
+  const labels = (c: Claim) => [
+    c.status !== "supported" && t[c.status],
+    c.from && (c.from === "host" ? t.fromHost : t.fromPromo),
+    c.secondhand && t.secondhand,
+    c.order && t.order.replace("{at}", clock(c.seconds ?? 0)).replace("{end}", clock(c.order)),
+    c.doubt && t.doubt,
+  ].filter((x) => typeof x === "string");
   const time = (c: Claim) =>
     c.seconds !== null && (
       <button type="button" className="time" aria-label={`${t.play} ${clock(c.seconds)}`} onClick={(e) => setPlaying({ at: c.seconds!, from: e.currentTarget })}>
@@ -81,19 +91,28 @@ export function DraftView({ t, lang, result, original, written, videoId, audio, 
       </button>
     );
 
+  const firstUse = new Map<string, number>();
+  claims.map((c, i) => ({ c, i })).sort((a, b) => a.c.section - b.c.section || a.i - b.i)
+    .forEach(({ c, i }) => c.names?.forEach((x) => { if (!firstUse.has(x.text)) firstUse.set(x.text, i); }));
+
   const notes = (n: number) => {
     const here = claims.map((c, i) => ({ c, i })).filter(({ c }) => c.section === n);
     const bad = here.filter(({ c }) => flagged(c));
-    const good = here.filter(({ c }) => !flagged(c));
+    const good = here.filter(({ c }) => !flagged(c) && c.status !== "opinion");
+    const opinions = here.filter(({ c }) => c.status === "opinion");
+    // Each name or figure is listed once, where the post first uses it.
+    const names = here.flatMap(({ c, i }) => (c.names ?? []).filter((x, j, all) => all.findIndex((y) => y.text === x.text) === j && firstUse.get(x.text) === i).map((x) => ({ ...x, c })));
     if (!here.length) return null;
     return (
       <aside className="notes" lang={lang === "zh" ? "zh-CN" : "en"}>
         {changed(n) && <p className="hint">{t.edited}</p>}
         {bad.map(({ c, i }) => (
           <div key={i} id={`note-${i}`} tabIndex={-1} className="note" data-cleared={c.cleared || undefined}>
-            <p className="verdict"><strong>{t[c.status]}</strong>{time(c)}</p>
+            {labels(c).map((label, k) => <p key={label} className="verdict"><strong>{label}</strong>{k === 0 && time(c)}</p>)}
             <p lang={postLang}>{c.claim}</p>
+            {[c.problem, c.doubt].filter(Boolean).map((why) => <p key={why} lang={postLang} className="why">{why}</p>)}
             {c.quote && <blockquote>{c.quote}</blockquote>}
+            {c.quote && c.speaker && <p className="hint">{t.speaker} {c.speaker}</p>}
             <button
               type="button" className="textlink" aria-pressed={!!c.cleared}
               onClick={() => onChange((r) => ({ ...r, claims: r.claims.map((x, j) => (j === i ? { ...x, cleared: !x.cleared } : x)) }))}
@@ -113,6 +132,19 @@ export function DraftView({ t, lang, result, original, written, videoId, audio, 
                 </li>
               ))}
             </ul>
+          </details>
+        )}
+        {names.length > 0 && (
+          <details className="found names">
+            <summary>{names.length} {t.namesCount}</summary>
+            <p className="hint">{t.namesNote}</p>
+            <ul>{names.map((x) => <li key={x.text}><span lang={postLang}>{x.text}</span> {time(x.c)}{!x.written && <span className="hint"> {t.notWritten}</span>}</li>)}</ul>
+          </details>
+        )}
+        {opinions.length > 0 && (
+          <details className="found">
+            <summary>{opinions.length} {t.opinionCount}</summary>
+            <ul>{opinions.map(({ c, i }) => <li key={i} lang={postLang}>{c.claim}</li>)}</ul>
           </details>
         )}
       </aside>
@@ -231,6 +263,12 @@ export function DraftView({ t, lang, result, original, written, videoId, audio, 
           <textarea lang={postLang} aria-label={t.description} rows={rowsFor(draft.description)} value={draft.description} onChange={(e) => edit(() => ({ description: e.target.value }))} />
           {tags && <div className="row"><h2>{t.tags}</h2><Copy value={tags} label={t.copy} t={t} /></div>}
           {tags && <p lang={postLang}>{tags}</p>}
+          {fixes.length > 0 && (
+            <details className="found">
+              <summary>{fixes.length} {t.fixes}</summary>
+              <ul>{fixes.map((f) => <li key={f.wrong}>{f.wrong} → {f.right}{!f.sure && <strong className="why"> {t.unsure}</strong>}</li>)}</ul>
+            </details>
+          )}
           {audio && <p className="hint">{t.audioPost}</p>}
           <p className="hint">{length.toLocaleString()} {t.words}. {t.showModel} {result.model}</p>
         </div>

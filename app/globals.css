@@ -194,6 +194,8 @@ button.time:hover { background: var(--petrol); color: #fff; }
 .notes blockquote .time { margin-right: 8px; }
 .found summary { color: var(--soft); padding: 5px 0; }
 .found summary:hover { color: var(--petrol); }
+.why { color: var(--brick); }
+.found.names ul { gap: 6px; }
 .found ul { list-style: none; display: grid; gap: 14px; padding: 8px 0; }
 
 .credit { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .9375rem; color: var(--soft); overflow-wrap: anywhere; }

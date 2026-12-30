@@ -14,11 +14,17 @@ const zh = {
   sections: [1, 2, 3, 4].map((n) => ({ heading: `示例小标题 ${n}`, body: `这是第 ${n} 段示例内容，不是真实草稿。\n\n- 第一点\n- 第二点` })),
   tags: ["示例", "#AI 创业"],
 };
-const claims = { claims: [
-  { section: 0, claim: "Alex: a small team can build a great product", supported: true, quote: "a small team can build a great product" },
-  { section: 2, claim: "An example of an invented quote", supported: true, quote: "this sentence was never said by anyone" },
-  { section: 4, claim: "Revenue grew 90%", supported: false, quote: "" },
-] };
+/** One entry for each numbered sentence: a good one in the intro, an invented quote in section 2, a missing fact in section 4. */
+const claimsFor = (prompt) => {
+  const samples = {
+    0: { supported: true, quote: "a small team can build a great product", speaker: "Alex", names: ["Alex"] },
+    2: { supported: true, quote: "this sentence was never said by anyone" },
+    4: { supported: false, quote: "" },
+  };
+  const list = prompt.match(/<sentences>\n([\s\S]*?)\n<\/sentences>/)[1].split("\n").map((l) => l.match(/^\[((\d+)\.\d+)\] (.*)$/)).filter(Boolean);
+  const last = Object.fromEntries(list.map((m) => [m[2], m[1]]));
+  return { claims: list.map(([, at, section, claim]) => (last[section] === at && samples[section] ? { at, claim, kind: "fact", ...samples[section] } : { at, claim, kind: "none" })) };
+};
 http.createServer(async (req, res) => {
   let raw = ""; for await (const c of req) raw += c;
   const body = JSON.parse(raw);
@@ -26,10 +32,14 @@ http.createServer(async (req, res) => {
   const first = body.messages.length === 1;
   const content = body.messages[0].content;
   const audio = Array.isArray(content);
-  const check = !audio && content.startsWith("You check");
+  const check = !audio && content.startsWith("You check a blog post");
   const draft = content.includes("LANGUAGE: English") ? en : zh;
   const notes = !audio && content.startsWith("Read this video transcript");
-  let out = notes ? "{}" : check ? "<think>{ hmm }</think>\n" + JSON.stringify(claims) : "```json\n" + JSON.stringify(draft) + "\n```";
+  let out = notes ? "{}" : check ? "<think>{ hmm }</think>\n" + JSON.stringify(claimsFor(content)) : "```json\n" + JSON.stringify(draft) + "\n```";
+  if (!audio && content.startsWith("You prepare")) out = JSON.stringify({ host: "Alex", guest: "", turns: [] });
+  if (!audio && content.startsWith("You correct words")) out = JSON.stringify({ fixes: [{ wrong: "smal", right: "small", sure: true }] });
+  if (!audio && content.startsWith("A first checker")) out = JSON.stringify({ verdicts: [{ n: 1, misleads: true, why: "Sample reason" }] });
+  if (!audio && content.startsWith("You check names")) out = JSON.stringify({ doubts: [{ name: "Alex", wrong: true, likely: "Alexis", why: "This is a sample doubt." }] });
   if (audio) out = "Alex says a small team can build a great product today." + " More talk about products and teams.".repeat(6);
   if (body.model === "flaky" && first && !check && !notes) out = '{"titles": ["cut o';
   if (body.model === "nocheck" && check) out = "sorry";

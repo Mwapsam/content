@@ -1,5 +1,5 @@
 import { refind } from "./transcript";
-import type { Draft, Input, Result } from "./types";
+import type { Draft, Input, Prep, Result } from "./types";
 
 export type Form = Omit<Input, "clientId"> & {
   /** The podcast link as typed. */
@@ -17,7 +17,7 @@ export type Ready = {
   written?: Draft;
   videoId: string; audio?: string; checking?: boolean;
 };
-export type Post = { id: string; at: number; form: Form; slots: Ready[]; /** Captions fetched for this post. Pasted text is in form. */ transcript?: string };
+export type Post = { id: string; at: number; form: Form; slots: Ready[]; /** Captions fetched for this post. Pasted text is in form. */ transcript?: string; prep?: Prep };
 type Settings = { lang?: string; form?: Partial<Form>; current?: string | null; slots?: Ready[] };
 
 export const blank: Form = { videoUrl: "", language: "en", audience: "", view: "", transcript: "", audioUrl: "", origin: "video", heardUrl: "" };

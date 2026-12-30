@@ -1,4 +1,5 @@
-import type { Claim, RawClaim } from "./types";
+import { reports } from "./sentences";
+import type { Claim, Prep, RawClaim } from "./types";
 
 const STAMP = /^\s*([[(]?)((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*/;
 const CHAPTER = /^\s*chapter \d+\s*:/i;
@@ -15,14 +16,18 @@ export const decodeEntities = (s: string) =>
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
 
+function stampOf(offset: number): string {
+  const s = Math.floor(offset);
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
+  return `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`;
+}
+
 /** One "[m:ss] text" line per caption, which is what indexTranscript() reads. */
 export function formatSegments(segments: { text: string; offset: number }[]): string {
   return segments
     .map(({ text, offset }) => {
-      const s = Math.floor(offset);
-      const h = Math.floor(s / 3600);
-      const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0");
-      return { stamp: `${h ? `${h}:` : ""}${mm}:${String(s % 60).padStart(2, "0")}`, text: decodeEntities(text).replace(/\s+/g, " ").trim() };
+      return { stamp: stampOf(offset), text: decodeEntities(text).replace(/\s+/g, " ").trim() };
     })
     .filter((l) => l.text)
     .map((l) => `[${l.stamp}] ${l.text}`)
@@ -30,7 +35,7 @@ export function formatSegments(segments: { text: string; offset: number }[]): st
 }
 
 const norm = (s: string) => decodeEntities(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-const toSeconds = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
+export const toSeconds = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
 
 export type Segment = { seconds: number | null; text: string };
 
@@ -64,12 +69,65 @@ export function parseTranscript(transcript: string): Segment[] {
   return segments;
 }
 
-/** Lets us look a quote up in the transcript, ignoring case, punctuation and spacing. */
-export function indexTranscript(transcript: string) {
+type Who = Prep["turns"][number]["who"];
+type Piece = Segment & { who?: Who };
+
+/** The transcript cut where the speaker changes. Nothing is left out or corrected yet. */
+export function speakerPieces(transcript: string, prep?: Prep): Piece[] {
+  const segments = parseTranscript(transcript);
+  if (!prep?.turns.length) return segments;
+  const pieces: Piece[] = [];
+  let who: Who | undefined;
+  let next = 0;
+  segments.forEach((s, i) => {
+    let rest = s.text;
+    const until = segments[i + 1]?.seconds ?? Infinity;
+    for (; next < prep.turns.length && (s.seconds ?? 0) >= prep.turns[next].seconds - 1 && prep.turns[next].seconds < until; next++) {
+      const { words, who: speaker } = prep.turns[next];
+      // Words that are not found, or only on the next line, start at this line.
+      const at = Math.max(0, rest.toLowerCase().indexOf(words.toLowerCase().trim()));
+      if (rest.slice(0, at).trim()) pieces.push({ ...s, text: rest.slice(0, at).trim(), who });
+      rest = rest.slice(at);
+      who = speaker;
+    }
+    if (rest.trim()) pieces.push({ ...s, text: rest.trim(), who });
+  });
+  return pieces;
+}
+
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Applies the corrections that are certain, to whole words only. */
+export function correct(text: string, prep?: Prep): string {
+  return (prep?.fixes ?? []).filter((f) => f.sure).sort((a, b) => b.wrong.length - a.wrong.length)
+    .reduce((s, f) => s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(f.wrong)}(s?)(?![\\p{L}\\p{N}])`, "gu"), (_, s) => f.right + s), text);
+}
+
+/** What the writer and the checker read: speakers marked, promotions left out, caption mistakes corrected. */
+export function sourceText(transcript: string, prep?: Prep): string {
+  const pieces = speakerPieces(transcript, prep).filter((p) => p.who !== "promo");
+  if (pieces[0]?.seconds == null) return correct(transcript, prep);
+  const label = (who?: Who) => (who ? `${who.toUpperCase()}: ` : "");
+  return formatSegments(pieces.map((p) => ({ text: label(p.who) + correct(p.text, prep), offset: p.seconds ?? 0 })));
+}
+
+/** Looks a quote up in the captions as they are, then as corrected, ignoring case, punctuation and spacing. */
+export function indexTranscript(transcript: string, prep?: Prep) {
+  const pieces = speakerPieces(transcript, prep);
+  const raw = indexPieces(pieces);
+  if (!prep?.fixes.some((f) => f.sure)) return raw;
+  const corrected = indexPieces(pieces.map((p) => ({ ...p, text: correct(p.text, prep) })));
+  return (quote: string) => {
+    const hit = raw(quote);
+    return hit.found ? hit : corrected(quote);
+  };
+}
+
+type Hit = { found: boolean; seconds: number | null; who?: Who; reported?: boolean };
+function indexPieces(pieces: Piece[]) {
   let text = "";
-  const marks: { at: number; seconds: number | null }[] = [];
-  for (const s of parseTranscript(transcript)) {
-    marks.push({ at: text.length, seconds: s.seconds });
+  const marks: { at: number; seconds: number | null; who?: Who }[] = [];
+  for (const s of pieces) {
+    marks.push({ at: text.length, seconds: s.seconds, who: s.who });
     text += norm(s.text);
   }
 
@@ -84,32 +142,87 @@ export function indexTranscript(transcript: string) {
     return -1;
   };
 
-  return (quote: string): { found: boolean; seconds: number | null } => {
+  return (quote: string): Hit => {
     const said = parseTranscript(quote).map((s) => s.text).join(" ");
     const whole = norm(said);
     let at = whole.length >= 6 ? text.indexOf(whole) : -1;
     if (at < 0) at = inOrder(said.split(/\.{3}|[….!?。！？]/).map(norm).filter(Boolean), 0);
     if (at < 0) return { found: false, seconds: null };
-    return { found: true, seconds: marks.findLast((m) => m.at <= at)?.seconds ?? null };
+    // Right after "he said", it is somebody else repeating the words.
+    const reported = /(?:he|she|they)(?:said|says|toldme|toldus)$/.test(text.slice(Math.max(0, at - 14), at)) || /^\W*(?:and )?(?:he|she|they) (?:said|says|told (?:me|us))\b/i.test(said);
+    const mark = marks.findLast((m) => m.at <= at);
+    return { found: true, seconds: mark?.seconds ?? null, ...(mark?.who && { who: mark.who }), ...(reported && { reported }) };
   };
 }
 
-/** Looks again for quotes that an earlier version of the search missed. */
+/** Looks again at claims judged by an earlier version, which missed quotes and did not tell a real quote from a missing one. */
 export function refind(claims: Claim[], transcript: string): Claim[] {
-  if (!transcript || claims.every((c) => c.status !== "unverified")) return claims;
+  const old = (c: Claim) => !!c.quote && (c.status === "unverified" || c.status === "unsupported");
+  if (!transcript || !claims.some(old)) return claims;
   const find = indexTranscript(transcript);
   return claims.map((c) => {
-    const hit = c.status === "unverified" ? find(c.quote) : null;
-    return hit?.found ? { ...c, status: "supported", seconds: hit.seconds } : c;
+    const hit = old(c) ? find(c.quote) : null;
+    return hit?.found ? { ...c, status: c.status === "unverified" ? "supported" : "mismatch", seconds: hit.seconds } : c;
   });
 }
 
-/** The model's word is not enough: its quote has to exist in the transcript. */
-export function verifyClaims(raw: RawClaim[], transcript: string): Claim[] {
-  const find = indexTranscript(transcript);
-  return raw.map(({ section, claim, supported, quote }) => {
+const SAYING = "(?:say|tell|ask|describ|explain|admitt|recall|remind|urg|stress|warn|not|encourag|argu)ing";
+const ENDING = new RegExp(`\\b(?:end(?:ed|s)|close[ds]|conclude[ds]|finishe[ds]|wrap(?:ped|s) up)(?: the \\w+)? (?:by ${SAYING}|with (?:a|an|the|his|her|their) (?:\\w+ )?(?:thought|message|advice|reminder|point|note|word))\\b|\\bin closing\\b|\\b(?:leaves|left) (?:us|you|readers|founders) with\\b|\\bconclude[ds] that\\b|(?:最后|结尾|结束时)[^，。]{0,8}(?:说|表示|总结|提到|强调)`, "i");
+const OPENING = new RegExp(`\\b(?:began|begins|start(?:ed|s)|open(?:ed|s))(?: the \\w+)? by ${SAYING}\\b|(?:开场|一开始)[^，。]{0,8}(?:说|表示|提到)`, "i");
+/** Close in subject, different in meaning. */
+const CONTRASTS: [RegExp, RegExp][] = [
+  [/(?<!\bco[-\s]?)\bfound(?:ed|er|ers|ing)\b/i, /\bco[-\s]?(?:f?ound)(?:ed|er|ers|ing)\b/i],
+  [/\bideas?\b/i, /\bvisions?\b/i],
+  [/\balways\b/i, /\b(?:often|sometimes|usually)\b/i],
+  [/\bmillions?\b/i, /\bbillions?\b/i],
+];
+/** Key words the claim swapped for a near neighbour, as "post → transcript". */
+export function swapped(claim: string, quote: string): string[] {
+  return CONTRASTS.flatMap(([a, b]) => [[a, b], [b, a]]).flatMap(([x, y]) => {
+    const [said, heard] = [claim.match(x), quote.match(y)];
+    return said && heard && !claim.match(y) && !quote.match(x) ? [`${said[0]} → ${heard[0]}`] : [];
+  });
+}
+const HOST = /\b(?:host|interviewer|ask(?:s|ed))\b|主持人|提问|问道/i;
+
+const FIGURE = /[$€£¥]?\d(?:[\d,.]*\d)?%?/g;
+const digits = (s: string) => s.replace(/[^\d.]/g, "");
+
+/** The model's word is not enough: its quote has to exist in the transcript, and at a time that fits. */
+export function verifyClaims(raw: RawClaim[], transcript: string, prep?: Prep): Claim[] {
+  const find = indexTranscript(transcript, prep);
+  const segments = parseTranscript(transcript);
+  const all = segments.map((s) => correct(s.text, prep)).join(" ");
+  const letters = norm(all);
+  const figures = new Set([...all.matchAll(FIGURE)].map((m) => digits(m[0])));
+  const end = segments.at(-1)?.seconds ?? 0;
+  return raw.map(({ section, claim, supported, quote, opinion, skipped, problem, speaker, secondhand, names = [], doubt }): Claim => {
+    if (skipped || opinion) return { section, claim, quote: "", status: skipped ? "unchecked" : "opinion", seconds: null };
     const hit = find(quote);
-    const status = !supported ? "unsupported" : hit.found ? "supported" : "unverified";
-    return { section, claim, quote, status, seconds: hit.seconds };
+    // One founder cannot be the only one when the video says "co-founded".
+    const sole = /\b(?:sole|only|single) founder of ((?:\p{Lu}\w*\s?)+)/u.exec(claim)?.[1].trim();
+    const shared = sole && letters.includes(norm(`co-founded ${sole}`)) ? [`sole founder → co-founded ${sole}`] : [];
+    problem = [problem, ...shared, ...swapped(claim, quote).filter((w) => !problem?.includes(w))].filter(Boolean).join("; ");
+    const agrees = supported && !problem;
+    const status = agrees ? (hit.found ? "supported" : "unverified") : hit.found ? "mismatch" : "unsupported";
+    const at = hit.seconds;
+    const misplaced = at !== null && end > 0 && ((ENDING.test(claim) && at < end * 0.85) || (OPENING.test(claim) && at > end * 0.15));
+    const byHost = hit.who === "host" && reports(claim) && !HOST.test(claim) && !(prep?.host && claim.includes(prep.host.split(" ")[0]));
+    const from = hit.who === "promo" ? "promo" as const : byHost ? "host" as const : undefined;
+    const who = hit.who ?? speaker?.toLowerCase();
+    const said = who === "guest" ? prep?.guest || speaker : who === "host" ? prep?.host || speaker : speaker;
+    // The same video can call somebody both a founder and a co-founder.
+    const joint = [...claim.matchAll(/(?<!co[-\s]?)\b(?:founded|founder of) ((?:\p{Lu}\w*\s?)+)/gu)].map((m) => `co-founded ${m[1].trim()}`).find((w) => letters.includes(norm(w)));
+    const unsure = (prep?.fixes ?? []).filter((f) => !f.sure && /\p{Lu}/u.test(f.right) && [f.right, f.wrong].some((w) => new RegExp(`(?<![\\p{L}\\p{N}])${escaped(w)}(?![\\p{L}\\p{N}])`, "u").test(claim))).map((f) => `${f.wrong} → ${f.right}?`);
+    doubt = [doubt, joint && `“${joint}” (${stampOf(find(joint).seconds ?? 0)})`, ...unsure].filter(Boolean).join(" ");
+    const listed = [
+      ...names.map((n) => n.trim()).filter((n) => n && claim.includes(n)).map((text) => ({ text, written: letters.includes(norm(text)) })),
+      ...[...claim.matchAll(FIGURE)].map(([text]) => ({ text, written: figures.has(digits(text)) })),
+    ];
+    return {
+      section, claim, quote, status, seconds: at,
+      ...(problem && { problem }), ...(said && { speaker: said }), ...(from && { from }), ...((secondhand || hit.reported) && { secondhand: true }),
+      ...(misplaced && { order: end }), ...(listed.length && { names: listed }), ...(doubt && { doubt }),
+    };
   });
 }

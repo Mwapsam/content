@@ -111,11 +111,11 @@ export async function completeJson<S extends z.ZodType>(
   model: string,
   prompt: string,
   schema: S,
-  opts: { thinking: boolean; signal: AbortSignal },
+  opts: { thinking: boolean; signal: AbortSignal; temperature?: number; max_tokens?: number },
 ): Promise<z.infer<S>> {
   const messages: Message[] = [{ role: "user", content: prompt }];
   for (let attempt = 0; ; attempt++) {
-    const text = await complete(model, messages, opts.thinking, opts.signal);
+    const text = await complete(model, messages, opts.thinking, opts.signal, { ...WRITING, temperature: opts.temperature ?? WRITING.temperature, max_tokens: opts.max_tokens ?? WRITING.max_tokens });
     try {
       return parse(text, schema);
     } catch (e) {

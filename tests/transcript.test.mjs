@@ -48,12 +48,12 @@ test("joined quotes need every part, in order", () => {
 test("an invented quote fails", () => assert.equal(find("a guest who built the first flying car").found, false));
 test("a real quote does not make an unsupported claim supported", () => {
   const [c] = verifyClaims([{ section: 0, claim: "He sold the car", supported: false, quote: "the first self-driving car" }], pasted);
-  assert.equal(c.status, "unsupported");
+  assert.equal(c.status, "mismatch");
 });
 test("saved posts lose their false flags, and only those", () => {
   const c = (status, quote) => ({ section: 0, claim: "x", quote, status, seconds: null });
   const [a, b, d] = refind([c("unverified", "a guest who built the first self driving car"), c("unverified", "this was never said at all"), c("unsupported", "the first self-driving car")], pasted);
-  assert.deepEqual([a.status, a.seconds, b.status, d.status], ["supported", 7, "unverified", "unsupported"]);
+  assert.deepEqual([a.status, a.seconds, b.status, d.status], ["supported", 7, "unverified", "mismatch"]);
 });
 
 // A real pasted transcript, and the 27 quotes that a real post was wrongly or rightly flagged for.
@@ -61,7 +61,10 @@ const fixture = (name) => readFileSync(new URL(`fixtures/9jyAYHFLEd0.${name}`, i
 test("real post: 25 quotes are found at the right time, and 2 that were reworded are not", () => {
   const look = indexTranscript(fixture("txt"));
   const quotes = JSON.parse(fixture("quotes.json"));
-  for (const { quote, seconds } of quotes) assert.deepEqual(look(quote), { found: seconds !== null, seconds }, quote);
+  for (const { quote, seconds } of quotes) {
+    const hit = look(quote);
+    assert.deepEqual([hit.found, hit.seconds], [seconds !== null, seconds], quote);
+  }
   assert.equal(quotes.filter((q) => q.seconds !== null).length, 25);
   assert.equal(look("He founded Google X, co-founded Coursera, and started the self-driving car project").found, false);
 });
