@@ -24,9 +24,12 @@ http.createServer(async (req, res) => {
   const body = JSON.parse(raw);
   if (body.model === "limited") { res.writeHead(429); return res.end("rate limited"); }
   const first = body.messages.length === 1;
-  const check = body.messages[0].content.startsWith("You check");
-  const draft = body.messages[0].content.includes("LANGUAGE: English") ? en : zh;
+  const content = body.messages[0].content;
+  const audio = Array.isArray(content);
+  const check = !audio && content.startsWith("You check");
+  const draft = content.includes("LANGUAGE: English") ? en : zh;
   let out = check ? "<think>{ hmm }</think>\n" + JSON.stringify(claims) : "```json\n" + JSON.stringify(draft) + "\n```";
+  if (audio) out = "Alex says a small team can build a great product today." + " More talk about products and teams.".repeat(6);
   if (body.model === "flaky" && first && !check) out = '{"titles": ["cut o';
   if (body.model === "nocheck" && check) out = "sorry";
   await new Promise((r) => setTimeout(r, check ? 4000 : 1500)); // Long enough to see each stage.

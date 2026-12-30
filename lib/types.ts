@@ -107,7 +107,7 @@ export type Event =
   /** The draft is ready to read; its claims are still being checked. */
   | { type: "draft"; index: number; result: Result }
   | { type: "result"; index: number; result: Result }
-  | { type: "audio"; stage: "downloading" | "transcribing" }
+  | { type: "audio"; stage: "downloading" | "transcribing"; percent?: number }
   | { type: "transcript"; transcript: string; seconds: number; gaps: Gap[] }
   | { type: "failed"; index: number; code: string; seconds?: number }
   | { type: "ping" }

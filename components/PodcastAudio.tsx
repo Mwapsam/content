@@ -9,7 +9,7 @@ import { clock, Elapsed } from "./ui";
 type Props = { t: T; form: Form; onChange: Dispatch<SetStateAction<Form>>; onBusy: (busy: boolean) => void };
 type State =
   | { is: "idle" }
-  | { is: "running"; stage: "downloading" | "transcribing"; since: number }
+  | { is: "running"; stage: "downloading" | "transcribing"; percent?: number; since: number }
   | { is: "failed"; message: string }
   | { is: "done"; seconds: number; gaps: Gap[] };
 
@@ -34,7 +34,7 @@ export function PodcastAudio({ t, form, onChange, onBusy }: Props) {
     onBusy(true);
     setState({ is: "running", stage: "downloading", since });
     const failed = await post("/api/transcribe", { url }, control.signal, (ev) => {
-      if (ev.type === "audio") setState({ is: "running", stage: ev.stage, since });
+      if (ev.type === "audio") setState({ is: "running", stage: ev.stage, percent: ev.percent, since });
       if (ev.type === "failed") [code, length] = [ev.code, ev.seconds ?? 0];
       if (ev.type === "transcript") {
         done = { is: "done", seconds: ev.seconds, gaps: ev.gaps };
@@ -65,7 +65,7 @@ export function PodcastAudio({ t, form, onChange, onBusy }: Props) {
           : <button type="button" className="button plain" onClick={run}>{form.transcript.trim() ? t.transcribeReplace : t.transcribe}</button>}
       </div>
       <div id="audioUrl-status" role="status">
-        {state.is === "running" && <p>{state.stage === "downloading" ? t.audioDownloading : t.audioTranscribing} <Elapsed since={state.since} /></p>}
+        {state.is === "running" && <p>{state.stage === "downloading" ? t.audioDownloading : `${t.audioTranscribing} ${state.percent ?? 0}%`} <Elapsed since={state.since} /></p>}
         {state.is === "failed" && <p className="error">{state.message}</p>}
         {state.is === "done" && <p>{t.audioDone.replace("{length}", clock(state.seconds))}</p>}
         {state.is === "done" && state.gaps.length > 0 && (

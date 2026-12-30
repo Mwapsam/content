@@ -7,7 +7,7 @@ export class WorkflowError extends Error {
     public code:
       | "busy" | "key" | "model" | "format" | "upstream" | "config"
       | "nocaptions" | "unavailable" | "blocked" | "network" | "toolong"
-      | "badlink" | "audiofetch" | "audiobig" | "notmp3" | "audiolong" | "audiokey" | "audiobusy" | "audiofailed" | "nospeech",
+      | "badlink" | "audiofetch" | "audiobig" | "notmp3" | "audiolong" | "audiofailed" | "nospeech",
     detail?: string,
     /** How long the recording is, when that is the problem. */
     public seconds?: number,
@@ -16,12 +16,14 @@ export class WorkflowError extends Error {
   }
 }
 
-type Message = { role: "user" | "assistant"; content: string };
+type Content = string | ({ type: "text"; text: string } | { type: "audio_url"; audio_url: { url: string } })[];
+type Message = { role: "user" | "assistant"; content: Content };
+const WRITING = { temperature: 1.0, top_p: 0.95, max_tokens: 16_000 };
 
 /** A reply that is cut off part way cannot be resumed, so ask again from the start. */
-async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal) {
+export async function complete(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling = WRITING) {
   for (let n = 1; ; n++) {
-    const body = await request(model, messages, thinking, signal);
+    const body = await request(model, messages, thinking, signal, sampling);
     try {
       return await readStream(body);
     } catch (e) {
@@ -33,7 +35,7 @@ async function complete(model: string, messages: Message[], thinking: boolean, s
   }
 }
 
-async function request(model: string, messages: Message[], thinking: boolean, signal: AbortSignal) {
+async function request(model: string, messages: Message[], thinking: boolean, signal: AbortSignal, sampling: typeof WRITING) {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw new WorkflowError("config", "NVIDIA_API_KEY is not set");
   const base = (process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
@@ -45,9 +47,7 @@ async function request(model: string, messages: Message[], thinking: boolean, si
       model,
       messages,
       stream: true,
-      temperature: 1.0,
-      top_p: 0.95,
-      max_tokens: 16_000,
+      ...sampling,
       chat_template_kwargs: { enable_thinking: thinking },
     }),
     signal,
