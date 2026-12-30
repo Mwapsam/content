@@ -122,7 +122,7 @@ export function DraftView({ t, lang, result, original, videoId, checkingSince, t
         </div>
         {checkingSince !== null && <button type="button" className="textlink" onClick={onStop}>{t.stop}</button>}
         {/* An edited post has outgrown its check. An unchecked one gets the button in the banner. */}
-        {checkingSince === null && checked && parts.some((_, n) => changed(n)) && <button type="button" className="textlink" onClick={onCheck}>{t.checkAgain}</button>}
+        {checkingSince === null && checked && !checkError && parts.some((_, n) => changed(n)) && <button type="button" className="textlink" onClick={onCheck}>{t.checkAgain}</button>}
         <div className="copies">
           <Copy value={postHtml(result)} label={t.copyHtml} t={t} />
           <Copy primary value={postMarkdown(result)} label={t.copyMarkdown} t={t} />
